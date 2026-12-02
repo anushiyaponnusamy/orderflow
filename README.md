@@ -1,5 +1,7 @@
 # orderflow
+
 Production-style e-commerce order and inventory management system built with Node.js, TypeScript, React, PostgreSQL, Redis, and Socket.IO. Demonstrates transactional order processing, inventory concurrency control, idempotency, background jobs, and real-time tracking.
+
 # OrderFlow – E-commerce Order & Inventory Management System
 
 A production-style full-stack e-commerce application focused on reliable order processing, inventory management, and real-time order tracking.
@@ -13,6 +15,7 @@ OrderFlow demonstrates how real-world e-commerce systems handle concurrent order
 Imagine multiple customers trying to purchase the last available laptop at the same time.
 
 How does an e-commerce system ensure that:
+
 - The same inventory isn't sold twice?
 - Duplicate API requests don't create duplicate orders?
 - Payment failures don't leave inventory incorrectly reserved?
@@ -24,6 +27,7 @@ OrderFlow is designed to solve these backend engineering challenges through prac
 ## ✨ Planned Features
 
 ### Customer Features
+
 - User registration and authentication.
 - Product browsing and product details.
 - Shopping cart management.
@@ -32,6 +36,7 @@ OrderFlow is designed to solve these backend engineering challenges through prac
 - Real-time order status notifications.
 
 ### Admin Features
+
 - Product management.
 - Inventory management.
 - Order management.
@@ -39,6 +44,7 @@ OrderFlow is designed to solve these backend engineering challenges through prac
 - Dashboard with order and inventory information.
 
 ### Backend Engineering
+
 - Transaction-safe order creation.
 - Inventory reservation and concurrency handling.
 - Idempotent API requests.
@@ -50,19 +56,19 @@ OrderFlow is designed to solve these backend engineering challenges through prac
 
 ## 🏗️ Technology Stack
 
-| Category | Technologies |
-|---|---|
-| Frontend | React, TypeScript, Vite |
-| Backend | Node.js, Express.js, TypeScript |
-| Database | PostgreSQL |
-| ORM | Prisma |
-| Caching & Queues | Redis, BullMQ |
-| Real-time | Socket.IO |
-| Authentication | JWT |
-| Validation | Zod |
-| Testing | Vitest, Supertest |
-| Containerization | Docker |
-| CI/CD | GitHub Actions |
+| Category         | Technologies                    |
+| ---------------- | ------------------------------- |
+| Frontend         | React, TypeScript, Vite         |
+| Backend          | Node.js, Express.js, TypeScript |
+| Database         | PostgreSQL                      |
+| ORM              | Prisma                          |
+| Caching & Queues | Redis, BullMQ                   |
+| Real-time        | Socket.IO                       |
+| Authentication   | JWT                             |
+| Validation       | Zod                             |
+| Testing          | Vitest, Supertest               |
+| Containerization | Docker                          |
+| CI/CD            | GitHub Actions                  |
 
 ## 🧠 Key Engineering Concepts
 
