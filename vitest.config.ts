@@ -1,4 +1,3 @@
-
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
@@ -14,13 +13,7 @@ export default defineConfig({
       reporter: ["text", "html", "lcov"],
       reportsDirectory: "./coverage",
 
-      exclude: [
-        "generated/**",
-        "prisma/**",
-        "tests/**",
-        "src/server.ts",
-        "src/app.ts",
-      ],
+      exclude: ["generated/**", "prisma/**", "tests/**", "src/server.ts", "src/app.ts"],
     },
   },
 });

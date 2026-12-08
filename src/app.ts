@@ -11,8 +11,12 @@ import { requestIdMiddleware } from "./middleware/request-id.middleware.js";
 import { errorHandler } from "./common/middleware/error.middleware.js";
 import { asyncHandler } from "./common/middleware/async-handler.js";
 
-import { productRouter } from "./modules/products/product.module.js";
-
+import productRoutes from "./modules/products/product.routes.js";
+import authRoutes from "./modules/auth/auth.routes.js";
+import cartRoutes from "./modules/cart/cart.routes.js";
+import orderRoutes from "./modules/orders/order.routes.js";
+import adminOrderRoutes from "./modules/admin-orders/admin-order.routes.js";
+import adminDashboardRoutes from "./modules/admin-dashboard/admin-dashboard.routes.js";
 const app = express();
 
 // Global middleware
@@ -47,8 +51,12 @@ app.get(
 );
 
 // Feature modules
-app.use("/api/products", productRouter);
-
+app.use("/api/products", productRoutes);
+app.use("/api/auth",authRoutes );
+app.use("/api/cart", cartRoutes);
+app.use("/api/orders", orderRoutes);
+app.use("/api/admin/orders", adminOrderRoutes);
+app.use("/api/admin/dashboard", adminDashboardRoutes);
 // Global error handler - must be last
 app.use(errorHandler);
 
