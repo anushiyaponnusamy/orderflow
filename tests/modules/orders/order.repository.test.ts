@@ -1,10 +1,7 @@
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-import {
-  OrderStatus,
-  type PrismaClient,
-} from "../../../generated/prisma/client.js";
+import { OrderStatus, type PrismaClient } from "../../../generated/prisma/client.js";
 
 import { OrderRepository } from "../../../src/modules/orders/order.repository.js";
 
@@ -38,6 +35,9 @@ describe("OrderRepository", () => {
     status: OrderStatus.PENDING,
     subtotalInPaise: 100000,
     totalInPaise: 100000,
+    user: {
+      email: "customer@example.com",
+    },
     items: [
       {
         id: "order-item-1",
@@ -118,6 +118,7 @@ describe("OrderRepository", () => {
       $transaction: transaction,
       order: {
         findUnique: vi.fn().mockResolvedValue(null),
+        findFirst: vi.fn().mockResolvedValue(null),
       },
     } as unknown as PrismaClient;
 
@@ -130,10 +131,7 @@ describe("OrderRepository", () => {
 
   describe("createOrderFromCart", () => {
     it("should create an order successfully and reduce inventory", async () => {
-      const result = await repository.createOrderFromCart(
-        userId,
-        idempotencyKey,
-      );
+      const result = await repository.createOrderFromCart(userId, idempotencyKey);
 
       expect(tx.cart.findUnique).toHaveBeenCalledWith({
         where: { userId },
@@ -171,6 +169,11 @@ describe("OrderRepository", () => {
           }),
           include: {
             items: true,
+            user: {
+              select: {
+                email: true,
+              },
+            },
           },
         }),
       );
@@ -196,10 +199,7 @@ describe("OrderRepository", () => {
     it("should return the existing order for a repeated idempotency key", async () => {
       tx.order.findUnique.mockResolvedValue(createdOrder);
 
-      const result = await repository.createOrderFromCart(
-        userId,
-        idempotencyKey,
-      );
+      const result = await repository.createOrderFromCart(userId, idempotencyKey);
 
       expect(result).toEqual(createdOrder);
       expect(tx.cart.findUnique).not.toHaveBeenCalled();
@@ -277,6 +277,82 @@ describe("OrderRepository", () => {
       expect(tx.product.updateMany).toHaveBeenCalledTimes(1);
       expect(tx.order.create).not.toHaveBeenCalled();
       expect(tx.orderStatusHistory.create).not.toHaveBeenCalled();
+    });
+  });
+
+  // --------------------------------------------------
+  // ORDER TRACKING
+  // --------------------------------------------------
+
+  describe("findOrderTracking", () => {
+    it("should return order tracking history for the customer", async () => {
+      const tracking = {
+        id: "order-123",
+        orderNumber: "ORD-123",
+        status: OrderStatus.CONFIRMED,
+        createdAt: new Date("2026-12-08T10:00:00.000Z"),
+        statusHistory: [
+          {
+            status: OrderStatus.PENDING,
+            note: "Order placed",
+            createdAt: new Date("2026-12-08T10:00:00.000Z"),
+          },
+          {
+            status: OrderStatus.CONFIRMED,
+            note: null,
+            createdAt: new Date("2026-12-08T10:05:00.000Z"),
+          },
+        ],
+      };
+
+      vi.mocked(db.order.findFirst).mockResolvedValue(tracking as never);
+
+      const result = await repository.findOrderTracking("order-123", userId);
+
+      expect(db.order.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: "order-123",
+          userId,
+        },
+        select: {
+          id: true,
+          orderNumber: true,
+          status: true,
+          createdAt: true,
+          statusHistory: {
+            orderBy: {
+              createdAt: "asc",
+            },
+            select: {
+              status: true,
+              note: true,
+              createdAt: true,
+            },
+          },
+        },
+      });
+
+      expect(result).toEqual(tracking);
+    });
+
+    it("should throw 404 when the order does not belong to the customer", async () => {
+      vi.mocked(db.order.findFirst).mockResolvedValue(null);
+
+      await expect(
+        repository.findOrderTracking("order-123", "another-user"),
+      ).rejects.toMatchObject({
+        statusCode: 404,
+        message: "Order not found",
+      });
+
+      expect(db.order.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: "order-123",
+            userId: "another-user",
+          },
+        }),
+      );
     });
   });
 
@@ -368,9 +444,9 @@ describe("OrderRepository", () => {
     it("should throw an error when the order does not exist", async () => {
       tx.order.findFirst.mockResolvedValue(null);
 
-      await expect(
-        repository.cancelOrder("order-123", userId),
-      ).rejects.toThrow("Order not found");
+      await expect(repository.cancelOrder("order-123", userId)).rejects.toThrow(
+        "Order not found",
+      );
 
       expect(tx.order.updateMany).not.toHaveBeenCalled();
       expect(tx.product.updateMany).not.toHaveBeenCalled();
@@ -383,9 +459,9 @@ describe("OrderRepository", () => {
         status: OrderStatus.SHIPPED,
       });
 
-      await expect(
-        repository.cancelOrder("order-123", userId),
-      ).rejects.toThrow("This order can no longer be cancelled");
+      await expect(repository.cancelOrder("order-123", userId)).rejects.toThrow(
+        "This order can no longer be cancelled",
+      );
 
       expect(tx.order.updateMany).not.toHaveBeenCalled();
       expect(tx.product.updateMany).not.toHaveBeenCalled();
@@ -396,9 +472,7 @@ describe("OrderRepository", () => {
       tx.order.findFirst.mockResolvedValue(cancellableOrder);
       tx.order.updateMany.mockResolvedValue({ count: 0 });
 
-      await expect(
-        repository.cancelOrder("order-123", userId),
-      ).rejects.toThrow(
+      await expect(repository.cancelOrder("order-123", userId)).rejects.toThrow(
         "This order has already been cancelled or can no longer be cancelled",
       );
 

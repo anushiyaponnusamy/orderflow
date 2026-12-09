@@ -1,4 +1,3 @@
-
 import type { RequestHandler } from "express";
 
 import { asyncHandler } from "../../common/middleware/async-handler.js";
@@ -47,10 +46,7 @@ export class OrderController {
   getOrderById: RequestHandler = asyncHandler(async (req, res) => {
     const { params } = res.locals.validated as GetOrderByIdInput;
 
-    const order = await this.orderService.getOrderById(
-      params.id,
-      req.user!.userId,
-    );
+    const order = await this.orderService.getOrderById(params.id, req.user!.userId);
 
     res.status(200).json({
       success: true,
@@ -59,13 +55,25 @@ export class OrderController {
     });
   });
 
-  cancelOrder: RequestHandler = asyncHandler(async (req, res) => {
+  getOrderTracking: RequestHandler = asyncHandler(async (req, res) => {
     const { params } = res.locals.validated as GetOrderByIdInput;
 
-    const order = await this.orderService.cancelOrder(
+    const tracking = await this.orderService.getOrderTracking(
       params.id,
       req.user!.userId,
     );
+
+    res.status(200).json({
+      success: true,
+      message: "Order tracking retrieved successfully",
+      data: tracking,
+    });
+  });
+
+  cancelOrder: RequestHandler = asyncHandler(async (req, res) => {
+    const { params } = res.locals.validated as GetOrderByIdInput;
+
+    const order = await this.orderService.cancelOrder(params.id, req.user!.userId);
 
     res.status(200).json({
       success: true,

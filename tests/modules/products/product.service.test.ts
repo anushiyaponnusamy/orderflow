@@ -1,4 +1,3 @@
-
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 import { ProductService } from "../../../src/modules/products/product.service.js";
@@ -82,18 +81,14 @@ describe("ProductService - Product Management", () => {
 
     const result = await service.getProductById(existingProduct.id);
 
-    expect(repository.findActiveProductById).toHaveBeenCalledWith(
-      existingProduct.id,
-    );
+    expect(repository.findActiveProductById).toHaveBeenCalledWith(existingProduct.id);
     expect(result).toEqual(existingProduct);
   });
 
   it("should reject when the requested product does not exist", async () => {
     repository.findActiveProductById.mockResolvedValue(null);
 
-    await expect(
-      service.getProductById(existingProduct.id),
-    ).rejects.toMatchObject({
+    await expect(service.getProductById(existingProduct.id)).rejects.toMatchObject({
       statusCode: 404,
       message: "Product not found",
     });
@@ -146,10 +141,7 @@ describe("ProductService - Product Management", () => {
     const result = await service.updateProduct(existingProduct.id, data);
 
     expect(repository.findProductBySlug).not.toHaveBeenCalled();
-    expect(repository.updateProduct).toHaveBeenCalledWith(
-      existingProduct.id,
-      data,
-    );
+    expect(repository.updateProduct).toHaveBeenCalledWith(existingProduct.id, data);
     expect(result.priceInPaise).toBe(179900);
   });
 
@@ -168,10 +160,7 @@ describe("ProductService - Product Management", () => {
     const result = await service.updateProduct(existingProduct.id, data);
 
     expect(repository.findProductBySlug).toHaveBeenCalledWith(data.slug);
-    expect(repository.updateProduct).toHaveBeenCalledWith(
-      existingProduct.id,
-      data,
-    );
+    expect(repository.updateProduct).toHaveBeenCalledWith(existingProduct.id, data);
     expect(result.slug).toBe(data.slug);
   });
 
@@ -187,9 +176,7 @@ describe("ProductService - Product Management", () => {
       slug: "another-product",
     });
 
-    await expect(
-      service.updateProduct(existingProduct.id, data),
-    ).rejects.toMatchObject({
+    await expect(service.updateProduct(existingProduct.id, data)).rejects.toMatchObject({
       statusCode: 409,
       message: "Product slug already exists",
     });
@@ -220,18 +207,14 @@ describe("ProductService - Product Management", () => {
 
     const result = await service.deactivateProduct(existingProduct.id);
 
-    expect(repository.deactivateProduct).toHaveBeenCalledWith(
-      existingProduct.id,
-    );
+    expect(repository.deactivateProduct).toHaveBeenCalledWith(existingProduct.id);
     expect(result.isActive).toBe(false);
   });
 
   it("should reject deactivating a product that does not exist", async () => {
     repository.findActiveProductById.mockResolvedValue(null);
 
-    await expect(
-      service.deactivateProduct(existingProduct.id),
-    ).rejects.toMatchObject({
+    await expect(service.deactivateProduct(existingProduct.id)).rejects.toMatchObject({
       statusCode: 404,
     });
 

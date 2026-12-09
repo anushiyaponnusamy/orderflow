@@ -1,24 +1,34 @@
+import { createServer } from "node:http";
+
 import app from "./app.js";
 import { env } from "./config/env.js";
 import { logger } from "./config/logger.js";
 import { prisma } from "./config/database.js";
+import { initializeSocketServer } from "./socket/socket.js";
 
-const server = app.listen(env.PORT, () => {
-  logger.info({ port: env.PORT }, "OrderFlow API started successfully");
+const server = createServer(app);
+
+const io = initializeSocketServer(server);
+
+server.listen(env.PORT, () => {
+  logger.info({ port: env.PORT }, "OrderFlow API and Socket.IO started successfully");
 });
 
 async function shutdown(signal: string) {
   logger.info({ signal }, "Shutting down OrderFlow");
 
-  server.close(async () => {
-    try {
-      await prisma.$disconnect();
-      logger.info("Database disconnected successfully");
-      process.exit(0);
-    } catch (error) {
-      logger.error({ err: error }, "Shutdown failed");
-      process.exit(1);
-    }
+  io.close(() => {
+    void (async () => {
+      try {
+        await prisma.$disconnect();
+
+        logger.info("Database disconnected successfully");
+        process.exit(0);
+      } catch (error) {
+        logger.error({ err: error }, "Shutdown failed");
+        process.exit(1);
+      }
+    })();
   });
 }
 

@@ -1,4 +1,4 @@
-import type { PaymentRepository ,PaymentOutcome} from "./payment.repository.js";
+import type { PaymentRepository, PaymentOutcome } from "./payment.repository.js";
 
 export class PaymentService {
   constructor(private readonly paymentRepository: PaymentRepository) {}

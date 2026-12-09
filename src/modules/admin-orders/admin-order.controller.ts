@@ -1,5 +1,6 @@
 import type { RequestHandler } from "express";
 
+import { AppError } from "../../common/errors/app-error.js";
 import { asyncHandler } from "../../common/middleware/async-handler.js";
 import type { AdminOrderService } from "./admin-order.service.js";
 
@@ -41,10 +42,20 @@ export class AdminOrderController {
     });
   });
 
-  updateOrderStatus: RequestHandler = asyncHandler(async (_req, res) => {
+  updateOrderStatus: RequestHandler = asyncHandler(async (req, res) => {
     const { params, body } = res.locals.validated as UpdateAdminOrderStatusInput;
 
-    const order = await this.adminOrderService.updateOrderStatus(params.id, body.status);
+    const adminId = req.user?.userId;
+
+    if (!adminId) {
+      throw new AppError(401, "Authentication required");
+    }
+
+    const order = await this.adminOrderService.updateOrderStatus(
+      params.id,
+      body.status,
+      adminId,
+    );
 
     res.status(200).json({
       success: true,

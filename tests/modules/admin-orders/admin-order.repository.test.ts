@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   OrderStatus,
+  OutboxEventType,
   type PrismaClient,
 } from "../../../generated/prisma/client.js";
 import { AdminOrderRepository } from "../../../src/modules/admin-orders/admin-order.repository.js";
@@ -19,6 +20,9 @@ describe("AdminOrderRepository", () => {
     orderStatusHistory: {
       create: ReturnType<typeof vi.fn>;
     };
+    outboxEvent: {
+      create: ReturnType<typeof vi.fn>;
+    };
   };
 
   let db: PrismaClient;
@@ -33,8 +37,13 @@ describe("AdminOrderRepository", () => {
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
         findUniqueOrThrow: vi.fn().mockResolvedValue({
           id: "order-1",
+          orderNumber: "ORD-001",
+          userId: "user-1",
           status: OrderStatus.PROCESSING,
           items: [],
+          user: {
+            email: "customer@example.com",
+          },
         }),
       },
       orderStatusHistory: {
@@ -42,6 +51,12 @@ describe("AdminOrderRepository", () => {
           id: "history-1",
           orderId: "order-1",
           status: OrderStatus.PROCESSING,
+        }),
+      },
+      outboxEvent: {
+        create: vi.fn().mockResolvedValue({
+          id: "outbox-1",
+          eventType: OutboxEventType.ORDER_STATUS_UPDATE,
         }),
       },
     };
@@ -88,7 +103,7 @@ describe("AdminOrderRepository", () => {
     });
   });
 
-  it("updates order and records status history", async () => {
+  it("updates order and records status history and outbox event", async () => {
     await repository.updateOrderStatus(
       "order-1",
       OrderStatus.CONFIRMED,
@@ -118,7 +133,30 @@ describe("AdminOrderRepository", () => {
 
     expect(tx.order.findUniqueOrThrow).toHaveBeenCalledWith({
       where: { id: "order-1" },
-      include: { items: true },
+      include: {
+        items: true,
+        user: {
+          select: {
+            email: true,
+          },
+        },
+      },
+    });
+
+    expect(tx.outboxEvent.create).toHaveBeenCalledWith({
+      data: {
+        eventType: OutboxEventType.ORDER_STATUS_UPDATE,
+        aggregateType: "ORDER",
+        aggregateId: "order-1",
+        payload: {
+          type: "ORDER_STATUS_UPDATE",
+          orderId: "order-1",
+          orderNumber: "ORD-001",
+          userId: "user-1",
+          email: "customer@example.com",
+          status: OrderStatus.PROCESSING,
+        },
+      },
     });
   });
 
@@ -137,6 +175,8 @@ describe("AdminOrderRepository", () => {
         note: null,
       },
     });
+
+    expect(tx.outboxEvent.create).toHaveBeenCalledTimes(1);
   });
 
   it("rejects update if order status changed concurrently", async () => {
@@ -154,5 +194,6 @@ describe("AdminOrderRepository", () => {
 
     expect(tx.orderStatusHistory.create).not.toHaveBeenCalled();
     expect(tx.order.findUniqueOrThrow).not.toHaveBeenCalled();
+    expect(tx.outboxEvent.create).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CartService } from "../../../src/modules/cart/cart.service.js";
@@ -48,9 +47,7 @@ describe("CartService", () => {
   beforeEach(() => {
     vi.resetAllMocks();
 
-    service = new CartService(
-      repository as unknown as CartRepository,
-    );
+    service = new CartService(repository as unknown as CartRepository);
 
     repository.findOrCreateCart.mockResolvedValue(cart);
   });
@@ -72,11 +69,7 @@ describe("CartService", () => {
       const result = await service.addItem(userId, productId, 2);
 
       expect(repository.findProductById).toHaveBeenCalledWith(productId);
-      expect(repository.upsertCartItem).toHaveBeenCalledWith(
-        cartId,
-        productId,
-        2,
-      );
+      expect(repository.upsertCartItem).toHaveBeenCalledWith(cartId, productId, 2);
       expect(repository.findOrCreateCart).toHaveBeenCalledTimes(2);
       expect(result).toEqual(cart);
     });
@@ -84,9 +77,7 @@ describe("CartService", () => {
     it("should reject a product that does not exist", async () => {
       repository.findProductById.mockResolvedValue(null);
 
-      await expect(
-        service.addItem(userId, productId, 1),
-      ).rejects.toMatchObject({
+      await expect(service.addItem(userId, productId, 1)).rejects.toMatchObject({
         statusCode: 404,
         message: "Product not found",
       });
@@ -100,9 +91,9 @@ describe("CartService", () => {
         isActive: false,
       });
 
-      await expect(
-        service.addItem(userId, productId, 1),
-      ).rejects.toBeInstanceOf(AppError);
+      await expect(service.addItem(userId, productId, 1)).rejects.toBeInstanceOf(
+        AppError,
+      );
 
       expect(repository.upsertCartItem).not.toHaveBeenCalled();
     });
@@ -113,9 +104,7 @@ describe("CartService", () => {
         stockQuantity: 0,
       });
 
-      await expect(
-        service.addItem(userId, productId, 1),
-      ).rejects.toMatchObject({
+      await expect(service.addItem(userId, productId, 1)).rejects.toMatchObject({
         statusCode: 409,
         message: "Product is out of stock",
       });
@@ -130,9 +119,7 @@ describe("CartService", () => {
         quantity: 8,
       });
 
-      await expect(
-        service.addItem(userId, productId, 3),
-      ).rejects.toMatchObject({
+      await expect(service.addItem(userId, productId, 3)).rejects.toMatchObject({
         statusCode: 409,
       });
 
@@ -147,10 +134,7 @@ describe("CartService", () => {
 
       const result = await service.updateItem(userId, productId, 5);
 
-      expect(repository.updateCartItem).toHaveBeenCalledWith(
-        cartItemId,
-        5,
-      );
+      expect(repository.updateCartItem).toHaveBeenCalledWith(cartItemId, 5);
       expect(repository.findOrCreateCart).toHaveBeenCalledTimes(2);
       expect(result).toEqual(cart);
     });
@@ -158,9 +142,7 @@ describe("CartService", () => {
     it("should reject updating a product that does not exist", async () => {
       repository.findProductById.mockResolvedValue(null);
 
-      await expect(
-        service.updateItem(userId, productId, 2),
-      ).rejects.toMatchObject({
+      await expect(service.updateItem(userId, productId, 2)).rejects.toMatchObject({
         statusCode: 404,
         message: "Product not found",
       });
@@ -171,9 +153,7 @@ describe("CartService", () => {
     it("should reject a quantity greater than available stock", async () => {
       repository.findProductById.mockResolvedValue(product);
 
-      await expect(
-        service.updateItem(userId, productId, 11),
-      ).rejects.toMatchObject({
+      await expect(service.updateItem(userId, productId, 11)).rejects.toMatchObject({
         statusCode: 409,
       });
 
@@ -185,9 +165,7 @@ describe("CartService", () => {
       repository.findProductById.mockResolvedValue(product);
       repository.findCartItem.mockResolvedValue(null);
 
-      await expect(
-        service.updateItem(userId, productId, 2),
-      ).rejects.toMatchObject({
+      await expect(service.updateItem(userId, productId, 2)).rejects.toMatchObject({
         statusCode: 404,
         message: "Cart item not found",
       });
@@ -210,9 +188,7 @@ describe("CartService", () => {
     it("should reject removing an item that is not in the cart", async () => {
       repository.findCartItem.mockResolvedValue(null);
 
-      await expect(
-        service.removeItem(userId, productId),
-      ).rejects.toMatchObject({
+      await expect(service.removeItem(userId, productId)).rejects.toMatchObject({
         statusCode: 404,
         message: "Cart item not found",
       });

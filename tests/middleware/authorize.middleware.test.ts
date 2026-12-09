@@ -68,11 +68,7 @@ describe("authorize middleware", () => {
 
     const next = vi.fn() as NextFunction;
 
-    authorize(UserRole.CUSTOMER, UserRole.ADMIN)(
-      req,
-      {} as Response,
-      next,
-    );
+    authorize(UserRole.CUSTOMER, UserRole.ADMIN)(req, {} as Response, next);
 
     expect(next).toHaveBeenCalledOnce();
     expect(next).toHaveBeenCalledWith();

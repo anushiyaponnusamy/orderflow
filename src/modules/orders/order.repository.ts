@@ -1,3 +1,4 @@
+
 import { randomUUID } from "node:crypto";
 
 import { OrderStatus, type PrismaClient } from "../../../generated/prisma/client.js";
@@ -20,6 +21,11 @@ export class OrderRepository {
           },
           include: {
             items: true,
+            user: {
+              select: {
+                email: true,
+              },
+            },
           },
         });
 
@@ -80,7 +86,7 @@ export class OrderRepository {
           }
         }
 
-        // 5. Create order with product snapshots.
+        // 5. Create order with product snapshots and customer email.
         const order = await tx.order.create({
           data: {
             orderNumber: `ORD-${randomUUID()}`,
@@ -100,6 +106,11 @@ export class OrderRepository {
           },
           include: {
             items: true,
+            user: {
+              select: {
+                email: true,
+              },
+            },
           },
         });
 
@@ -139,6 +150,11 @@ export class OrderRepository {
           },
           include: {
             items: true,
+            user: {
+              select: {
+                email: true,
+              },
+            },
           },
         });
 
@@ -184,6 +200,38 @@ export class OrderRepository {
         items: true,
       },
     });
+  }
+
+  // Get the status timeline for an order owned by the customer.
+  async findOrderTracking(id: string, userId: string) {
+    const order = await this.db.order.findFirst({
+      where: {
+        id,
+        userId,
+      },
+      select: {
+        id: true,
+        orderNumber: true,
+        status: true,
+        createdAt: true,
+        statusHistory: {
+          orderBy: {
+            createdAt: "asc",
+          },
+          select: {
+            status: true,
+            note: true,
+            createdAt: true,
+          },
+        },
+      },
+    });
+
+    if (!order) {
+      throw new AppError(404, "Order not found");
+    }
+
+    return order;
   }
 
   async cancelOrder(id: string, userId: string) {

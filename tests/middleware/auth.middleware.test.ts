@@ -11,9 +11,7 @@ describe("authenticate middleware", () => {
 
   function createRequest(token?: string): Request {
     const req = {
-      headers: token
-        ? { authorization: `Bearer ${token}` }
-        : {},
+      headers: token ? { authorization: `Bearer ${token}` } : {},
     } as Request;
 
     return req;

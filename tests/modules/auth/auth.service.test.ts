@@ -25,9 +25,7 @@ describe("AuthService", () => {
     createUser: vi.fn(),
   };
 
-  const authService = new AuthService(
-    mockRepository as unknown as UserRepository,
-  );
+  const authService = new AuthService(mockRepository as unknown as UserRepository);
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -60,9 +58,7 @@ describe("AuthService", () => {
     it("should reject an already registered email", async () => {
       mockRepository.findByEmail.mockResolvedValue(mockUser);
 
-      await expect(
-        authService.register(email, password),
-      ).rejects.toMatchObject({
+      await expect(authService.register(email, password)).rejects.toMatchObject({
         statusCode: 409,
         message: "Email is already registered",
       });
@@ -84,10 +80,7 @@ describe("AuthService", () => {
       expect(result.user).not.toHaveProperty("passwordHash");
       expect(result.accessToken).toBeDefined();
 
-      const decoded = jwt.verify(
-        result.accessToken,
-        process.env["JWT_SECRET"]!,
-      );
+      const decoded = jwt.verify(result.accessToken, process.env["JWT_SECRET"]!);
 
       expect(decoded).toMatchObject({
         userId,

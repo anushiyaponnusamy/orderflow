@@ -1,15 +1,34 @@
 
 import { AppError } from "../../common/errors/app-error.js";
+import { orderNotificationQueue } from "../../queues/order-notification.queue.js";
 import type { OrderRepository } from "./order.repository.js";
 
 export class OrderService {
   constructor(private readonly orderRepository: OrderRepository) {}
 
   async placeOrder(userId: string, idempotencyKey: string) {
-    return this.orderRepository.createOrderFromCart(
+    // The repository commits the PostgreSQL transaction before returning.
+    const order = await this.orderRepository.createOrderFromCart(
       userId,
       idempotencyKey,
     );
+
+    // Queue the notification after the order has been committed.
+    // A stable job ID prevents duplicate jobs for the same order.
+    await orderNotificationQueue.add(
+      "order-confirmation",
+      {
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        userId: order.userId,
+        email: order.user.email,
+      },
+      {
+        jobId: `order-confirmation-${order.id}`,
+      },
+    );
+
+    return order;
   }
 
   async getMyOrders(userId: string, page: number, limit: number) {
@@ -39,6 +58,10 @@ export class OrderService {
     }
 
     return order;
+  }
+
+  async getOrderTracking(id: string, userId: string) {
+    return this.orderRepository.findOrderTracking(id, userId);
   }
 
   async cancelOrder(id: string, userId: string) {

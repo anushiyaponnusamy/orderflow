@@ -1,3 +1,4 @@
+
 generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
@@ -23,6 +24,18 @@ enum OrderStatus {
 
 enum PaymentStatus {
   SUCCEEDED
+  FAILED
+}
+
+enum OutboxEventType {
+  ORDER_CONFIRMATION
+  ORDER_STATUS_UPDATE
+}
+
+enum OutboxEventStatus {
+  PENDING
+  PROCESSING
+  PROCESSED
   FAILED
 }
 
@@ -144,4 +157,25 @@ model OrderStatusHistory {
 
   @@index([orderId, createdAt])
   @@index([changedById])
+}
+
+model OutboxEvent {
+  id            String             @id @default(uuid()) @db.Uuid
+  eventType     OutboxEventType
+  eventStatus   OutboxEventStatus  @default(PENDING)
+  aggregateType String             @default("ORDER")
+  aggregateId   String             @db.Uuid
+  payload       Json
+  attempts      Int                @default(0)
+  maxAttempts   Int                @default(5)
+  availableAt   DateTime           @default(now())
+  lockedAt      DateTime?
+  processedAt   DateTime?
+  lastError     String?            @db.Text
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@index([eventStatus, availableAt])
+  @@index([aggregateType, aggregateId])
+  @@index([createdAt])
 }

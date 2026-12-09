@@ -1,4 +1,3 @@
-
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Request, Response, NextFunction } from "express";
 
@@ -10,6 +9,7 @@ describe("OrderController", () => {
     placeOrder: ReturnType<typeof vi.fn>;
     getMyOrders: ReturnType<typeof vi.fn>;
     getOrderById: ReturnType<typeof vi.fn>;
+    getOrderTracking: ReturnType<typeof vi.fn>;
     cancelOrder: ReturnType<typeof vi.fn>;
   };
 
@@ -30,12 +30,11 @@ describe("OrderController", () => {
       placeOrder: vi.fn(),
       getMyOrders: vi.fn(),
       getOrderById: vi.fn(),
+      getOrderTracking: vi.fn(),
       cancelOrder: vi.fn(),
     };
 
-    controller = new OrderController(
-      orderService as unknown as OrderService,
-    );
+    controller = new OrderController(orderService as unknown as OrderService);
 
     req = {
       user: {
@@ -70,11 +69,7 @@ describe("OrderController", () => {
 
       orderService.placeOrder.mockResolvedValue(order);
 
-      await controller.placeOrder(
-        req as Request,
-        res as unknown as Response,
-        next,
-      );
+      await controller.placeOrder(req as Request, res as unknown as Response, next);
 
       expect(orderService.placeOrder).toHaveBeenCalledWith(
         "user-123",
@@ -97,15 +92,9 @@ describe("OrderController", () => {
         },
       };
 
-      orderService.placeOrder.mockRejectedValue(
-        new Error("Checkout failed"),
-      );
+      orderService.placeOrder.mockRejectedValue(new Error("Checkout failed"));
 
-      await controller.placeOrder(
-        req as Request,
-        res as unknown as Response,
-        next,
-      );
+      await controller.placeOrder(req as Request, res as unknown as Response, next);
 
       expect(next).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -117,10 +106,7 @@ describe("OrderController", () => {
 
   describe("getMyOrders", () => {
     it("should return customer orders with pagination", async () => {
-      const orders = [
-        { id: "order-1" },
-        { id: "order-2" },
-      ];
+      const orders = [{ id: "order-1" }, { id: "order-2" }];
 
       const pagination = {
         page: 1,
@@ -141,17 +127,9 @@ describe("OrderController", () => {
         pagination,
       });
 
-      await controller.getMyOrders(
-        req as Request,
-        res as unknown as Response,
-        next,
-      );
+      await controller.getMyOrders(req as Request, res as unknown as Response, next);
 
-      expect(orderService.getMyOrders).toHaveBeenCalledWith(
-        "user-123",
-        1,
-        10,
-      );
+      expect(orderService.getMyOrders).toHaveBeenCalledWith("user-123", 1, 10);
 
       expect(res.status).toHaveBeenCalledWith(200);
 
@@ -179,16 +157,9 @@ describe("OrderController", () => {
 
       orderService.getOrderById.mockResolvedValue(order);
 
-      await controller.getOrderById(
-        req as Request,
-        res as unknown as Response,
-        next,
-      );
+      await controller.getOrderById(req as Request, res as unknown as Response, next);
 
-      expect(orderService.getOrderById).toHaveBeenCalledWith(
-        "order-123",
-        "user-123",
-      );
+      expect(orderService.getOrderById).toHaveBeenCalledWith("order-123", "user-123");
 
       expect(res.status).toHaveBeenCalledWith(200);
 
@@ -197,6 +168,66 @@ describe("OrderController", () => {
         message: "Order retrieved successfully",
         data: order,
       });
+    });
+  });
+
+  describe("getOrderTracking", () => {
+    it("should return order tracking history successfully", async () => {
+      const tracking = {
+        id: "order-123",
+        orderNumber: "ORD-123",
+        status: "CONFIRMED",
+        statusHistory: [
+          {
+            status: "PENDING",
+            note: "Order placed",
+            createdAt: new Date("2026-12-08T10:00:00.000Z"),
+          },
+          {
+            status: "CONFIRMED",
+            note: null,
+            createdAt: new Date("2026-12-08T10:05:00.000Z"),
+          },
+        ],
+      };
+
+      res.locals.validated = {
+        params: {
+          id: "order-123",
+        },
+      };
+
+      orderService.getOrderTracking.mockResolvedValue(tracking);
+
+      await controller.getOrderTracking(req as Request, res as unknown as Response, next);
+
+      expect(orderService.getOrderTracking).toHaveBeenCalledWith("order-123", "user-123");
+
+      expect(res.status).toHaveBeenCalledWith(200);
+
+      expect(res.json).toHaveBeenCalledWith({
+        success: true,
+        message: "Order tracking retrieved successfully",
+        data: tracking,
+      });
+    });
+
+    it("should forward tracking errors to error middleware", async () => {
+      res.locals.validated = {
+        params: {
+          id: "order-123",
+        },
+      };
+
+      orderService.getOrderTracking.mockRejectedValue(new Error("Order not found"));
+
+      await controller.getOrderTracking(req as Request, res as unknown as Response, next);
+
+      expect(next).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: "Order not found",
+        }),
+      );
     });
   });
 
@@ -215,16 +246,9 @@ describe("OrderController", () => {
 
       orderService.cancelOrder.mockResolvedValue(order);
 
-      await controller.cancelOrder(
-        req as Request,
-        res as unknown as Response,
-        next,
-      );
+      await controller.cancelOrder(req as Request, res as unknown as Response, next);
 
-      expect(orderService.cancelOrder).toHaveBeenCalledWith(
-        "order-123",
-        "user-123",
-      );
+      expect(orderService.cancelOrder).toHaveBeenCalledWith("order-123", "user-123");
 
       expect(res.status).toHaveBeenCalledWith(200);
 
@@ -246,11 +270,7 @@ describe("OrderController", () => {
         new Error("This order can no longer be cancelled"),
       );
 
-      await controller.cancelOrder(
-        req as Request,
-        res as unknown as Response,
-        next,
-      );
+      await controller.cancelOrder(req as Request, res as unknown as Response, next);
 
       expect(next).toHaveBeenCalledWith(
         expect.objectContaining({

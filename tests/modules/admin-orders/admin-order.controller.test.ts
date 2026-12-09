@@ -35,7 +35,10 @@ describe("AdminOrderController", () => {
       params: {},
       query: {},
       body: {},
-    } as Request;
+      user: {
+        userId: "admin-1",
+      },
+    } as unknown as Request;
 
     res = response as unknown as Response;
     next = vi.fn();
@@ -74,7 +77,9 @@ describe("AdminOrderController", () => {
 
       await vi.waitFor(() => {
         expect(service.getAllOrders).toHaveBeenCalledWith(1, 10, undefined);
+
         expect(response.status).toHaveBeenCalledWith(200);
+
         expect(response.json).toHaveBeenCalledWith(
           expect.objectContaining({
             success: true,
@@ -109,7 +114,9 @@ describe("AdminOrderController", () => {
 
       await vi.waitFor(() => {
         expect(service.getOrderById).toHaveBeenCalledWith("order-1");
+
         expect(response.status).toHaveBeenCalledWith(200);
+
         expect(response.json).toHaveBeenCalledWith(
           expect.objectContaining({
             success: true,
@@ -124,7 +131,7 @@ describe("AdminOrderController", () => {
   });
 
   describe("updateOrderStatus", () => {
-    it("should update an order status", async () => {
+    it("should update an order status and pass the authenticated admin ID", async () => {
       const updatedOrder = {
         id: "order-1",
         status: "PROCESSING",
@@ -144,9 +151,14 @@ describe("AdminOrderController", () => {
       await controller.updateOrderStatus(req, res, next);
 
       await vi.waitFor(() => {
-        expect(service.updateOrderStatus).toHaveBeenCalledWith("order-1", "PROCESSING");
+        expect(service.updateOrderStatus).toHaveBeenCalledWith(
+          "order-1",
+          "PROCESSING",
+          "admin-1",
+        );
 
         expect(response.status).toHaveBeenCalledWith(200);
+
         expect(response.json).toHaveBeenCalledWith(
           expect.objectContaining({
             success: true,
@@ -157,6 +169,38 @@ describe("AdminOrderController", () => {
       });
 
       expect(next).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("updateOrderStatus authentication", () => {
+    it("should reject the request when the admin ID is missing", async () => {
+      req = {
+        params: {},
+        query: {},
+        body: {},
+      } as Request;
+
+      response.locals.validated = {
+        params: {
+          id: "order-1",
+        },
+        body: {
+          status: "PROCESSING",
+        },
+      };
+
+      await controller.updateOrderStatus(req, res, next);
+
+      await vi.waitFor(() => {
+        expect(next).toHaveBeenCalledWith(
+          expect.objectContaining({
+            statusCode: 401,
+            message: "Authentication required",
+          }),
+        );
+      });
+
+      expect(service.updateOrderStatus).not.toHaveBeenCalled();
     });
   });
 });

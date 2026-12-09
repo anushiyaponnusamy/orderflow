@@ -57,3 +57,8 @@ export type PaymentAttempt = Prisma.PaymentAttemptModel
  * 
  */
 export type OrderStatusHistory = Prisma.OrderStatusHistoryModel
+/**
+ * Model OutboxEvent
+ * 
+ */
+export type OutboxEvent = Prisma.OutboxEventModel

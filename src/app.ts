@@ -52,7 +52,7 @@ app.get(
 
 // Feature modules
 app.use("/api/products", productRoutes);
-app.use("/api/auth",authRoutes );
+app.use("/api/auth", authRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/admin/orders", adminOrderRoutes);

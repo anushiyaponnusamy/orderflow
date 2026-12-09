@@ -1,6 +1,8 @@
+
 import { OrderStatus } from "../../../generated/prisma/client.js";
 
 import { AppError } from "../../common/errors/app-error.js";
+import { emitOrderStatusUpdate } from "../../socket/order-events.js";
 import type { AdminOrderRepository } from "./admin-order.repository.js";
 
 const allowedTransitions: Partial<Record<OrderStatus, OrderStatus[]>> = {
@@ -10,9 +12,15 @@ const allowedTransitions: Partial<Record<OrderStatus, OrderStatus[]>> = {
 };
 
 export class AdminOrderService {
-  constructor(private readonly adminOrderRepository: AdminOrderRepository) {}
+  constructor(
+    private readonly adminOrderRepository: AdminOrderRepository,
+  ) {}
 
-  async getAllOrders(page: number, limit: number, status?: OrderStatus) {
+  async getAllOrders(
+    page: number,
+    limit: number,
+    status?: OrderStatus,
+  ) {
     const skip = (page - 1) * limit;
 
     const [orders, total] = await Promise.all([
@@ -41,7 +49,11 @@ export class AdminOrderService {
     return order;
   }
 
-  async updateOrderStatus(id: string, newStatus: OrderStatus) {
+  async updateOrderStatus(
+    id: string,
+    newStatus: OrderStatus,
+    changedById: string,
+  ) {
     const order = await this.adminOrderRepository.findOrderById(id);
 
     if (!order) {
@@ -57,6 +69,24 @@ export class AdminOrderService {
       );
     }
 
-    return this.adminOrderRepository.updateOrderStatus(id, order.status, newStatus);
+    // The repository commits the status update and Outbox event
+    // together in one database transaction.
+    const updatedOrder = await this.adminOrderRepository.updateOrderStatus(
+      id,
+      order.status,
+      newStatus,
+      changedById,
+    );
+
+    // Notify connected customers after the transaction commits.
+    emitOrderStatusUpdate(updatedOrder.userId, {
+      orderId: updatedOrder.id,
+      orderNumber: updatedOrder.orderNumber,
+      status: updatedOrder.status,
+      updatedAt: updatedOrder.updatedAt.toISOString(),
+    });
+
+    // Email notifications are published by the Outbox worker.
+    return updatedOrder;
   }
 }
