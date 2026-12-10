@@ -1,4 +1,3 @@
-
 import "dotenv/config";
 import { z } from "zod";
 
@@ -18,6 +17,12 @@ const envSchema = z.object({
     .string()
     .min(8, "ADMIN_PASSWORD must be at least 8 characters")
     .max(72, "ADMIN_PASSWORD must not exceed 72 characters"),
+
+  API_BASE_URL: z.string().url().default("http://localhost:5000/api"),
+  TEST_ADMIN_EMAIL: z.string().email().optional(),
+  TEST_ADMIN_PASSWORD: z.string().min(1).optional(),
+  TEST_CUSTOMER_EMAIL: z.string().email().optional(),
+  TEST_CUSTOMER_PASSWORD: z.string().min(1).optional(),
 
   CLIENT_URL: z.string().url().default("http://localhost:5173"),
 

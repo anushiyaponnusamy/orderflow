@@ -1,4 +1,3 @@
-
 import type { PrismaClient } from "../../generated/prisma/client.js";
 
 export async function seedProducts(prisma: PrismaClient) {
@@ -33,6 +32,21 @@ export async function seedProducts(prisma: PrismaClient) {
       create: product,
     });
   }
+
+  const outboxTestProduct = {
+    name: "Outbox Flow Test Product",
+    slug: "outbox-flow-test-product",
+    description: "Dedicated product for the local Outbox end-to-end test",
+    priceInPaise: 100,
+    isActive: true,
+    stockQuantity: 10,
+  };
+
+  await prisma.product.upsert({
+    where: { slug: outboxTestProduct.slug },
+    update: outboxTestProduct,
+    create: outboxTestProduct,
+  });
 
   console.log("Products seeded successfully");
 }

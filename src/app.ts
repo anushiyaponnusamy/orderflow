@@ -15,6 +15,7 @@ import productRoutes from "./modules/products/product.routes.js";
 import authRoutes from "./modules/auth/auth.routes.js";
 import cartRoutes from "./modules/cart/cart.routes.js";
 import orderRoutes from "./modules/orders/order.routes.js";
+import paymentRoutes from "./modules/payments/payment.routes.js";
 import adminOrderRoutes from "./modules/admin-orders/admin-order.routes.js";
 import adminDashboardRoutes from "./modules/admin-dashboard/admin-dashboard.routes.js";
 const app = express();
@@ -55,6 +56,7 @@ app.use("/api/products", productRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/payments", paymentRoutes);
 app.use("/api/admin/orders", adminOrderRoutes);
 app.use("/api/admin/dashboard", adminDashboardRoutes);
 // Global error handler - must be last

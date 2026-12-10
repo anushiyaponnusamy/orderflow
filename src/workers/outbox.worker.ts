@@ -1,10 +1,6 @@
-
 import { z } from "zod";
 
-import {
-  OutboxEventStatus,
-  OutboxEventType,
-} from "../../generated/prisma/client.js";
+import { OutboxEventStatus, OutboxEventType } from "../../generated/prisma/client.js";
 import { prisma } from "../config/database.js";
 import { logger } from "../config/logger.js";
 import { orderNotificationQueue } from "../queues/order-notification.queue.js";
@@ -27,19 +23,14 @@ const orderStatusUpdateSchema = z.object({
   orderNumber: z.string(),
   userId: z.string(),
   email: z.string().email(),
-  status: z.enum([
-    "CONFIRMED",
-    "PROCESSING",
-    "SHIPPED",
-    "DELIVERED",
-  ]),
+  status: z.enum(["CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED"]),
 });
 
 let pollTimer: ReturnType<typeof setInterval> | undefined;
 let activeRun: Promise<void> | undefined;
 let isStopping = false;
 
-async function processOutboxBatch(): Promise<void> {
+export async function processOutboxBatch(): Promise<void> {
   // Prevent overlapping batches in this process.
   if (activeRun) {
     return activeRun;
@@ -58,20 +49,45 @@ async function processPendingEvents(): Promise<void> {
   const now = new Date();
   const staleLockTime = new Date(now.getTime() - LOCK_TIMEOUT_MS);
 
-  // Recover events left PROCESSING by a crashed processor.
-  await prisma.outboxEvent.updateMany({
+  // Find events left PROCESSING by a crashed processor.
+  const staleEvents = await prisma.outboxEvent.findMany({
     where: {
       eventStatus: OutboxEventStatus.PROCESSING,
       lockedAt: {
         lt: staleLockTime,
       },
     },
-    data: {
-      eventStatus: OutboxEventStatus.PENDING,
-      lockedAt: null,
-      availableAt: now,
+    select: {
+      id: true,
+      attempts: true,
+      maxAttempts: true,
     },
   });
+
+  // Recover each event according to its retry allowance.
+  for (const event of staleEvents) {
+    const exhausted = event.attempts >= event.maxAttempts;
+
+    await prisma.outboxEvent.updateMany({
+      where: {
+        id: event.id,
+        eventStatus: OutboxEventStatus.PROCESSING,
+        lockedAt: {
+          lt: staleLockTime,
+        },
+      },
+      data: {
+        eventStatus: exhausted ? OutboxEventStatus.FAILED : OutboxEventStatus.PENDING,
+        lockedAt: null,
+        availableAt: now,
+        ...(exhausted
+          ? {
+              lastError: "Maximum attempts reached after stale processing lock expired",
+            }
+          : {}),
+      },
+    });
+  }
 
   const events = await prisma.outboxEvent.findMany({
     where: {
@@ -123,13 +139,9 @@ async function processPendingEvents(): Promise<void> {
 
       // Deterministic job ID helps avoid duplicate queue jobs
       // when an event is retried after an interruption.
-      await orderNotificationQueue.add(
-        "outbox-notification",
-        notification,
-        {
-          jobId: `outbox-${event.id}`,
-        },
-      );
+      await orderNotificationQueue.add("outbox-notification", notification, {
+        jobId: `outbox-${event.id}`,
+      });
 
       await prisma.outboxEvent.update({
         where: {
@@ -154,25 +166,17 @@ async function processPendingEvents(): Promise<void> {
       const nextAttempt = event.attempts + 1;
       const shouldFail = nextAttempt >= event.maxAttempts;
 
-      const retryDelay = Math.min(
-        1000 * 2 ** (nextAttempt - 1),
-        60_000,
-      );
+      const retryDelay = Math.min(1000 * 2 ** (nextAttempt - 1), 60_000);
 
       await prisma.outboxEvent.update({
         where: {
           id: event.id,
         },
         data: {
-          eventStatus: shouldFail
-            ? OutboxEventStatus.FAILED
-            : OutboxEventStatus.PENDING,
-          availableAt: shouldFail
-            ? new Date()
-            : new Date(Date.now() + retryDelay),
+          eventStatus: shouldFail ? OutboxEventStatus.FAILED : OutboxEventStatus.PENDING,
+          availableAt: shouldFail ? new Date() : new Date(Date.now() + retryDelay),
           lockedAt: null,
-          lastError:
-            error instanceof Error ? error.message : String(error),
+          lastError: error instanceof Error ? error.message : String(error),
         },
       });
 

@@ -6,6 +6,7 @@ export function validate<T>(schema: ZodType<T>): RequestHandler {
   return (req, res, next) => {
     const result = schema.safeParse({
       body: req.body,
+      headers: req.headers,
       params: req.params,
       query: req.query,
     });
