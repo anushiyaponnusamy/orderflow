@@ -1,5 +1,6 @@
 import { Router } from "express";
 
+import { UserRole } from "../../../generated/prisma/client.js";
 import { validate } from "../../common/middleware/validate.middleware.js";
 import { prisma } from "../../config/database.js";
 import { authenticate } from "../../middleware/auth.middleware.js";
@@ -14,7 +15,6 @@ import {
   getAdminOrderByIdSchema,
   updateAdminOrderStatusSchema,
 } from "./admin-order.validation.js";
-import { UserRole } from "../../../generated/prisma/enums.js";
 
 const router = Router();
 
@@ -23,7 +23,7 @@ const adminOrderService = new AdminOrderService(adminOrderRepository);
 const adminOrderController = new AdminOrderController(adminOrderService);
 
 router.use(authenticate);
-router.use(authorize(UserRole.ADMIN as never));
+router.use(authorize(UserRole.ADMIN));
 
 router.get("/", validate(getAdminOrdersSchema), adminOrderController.getAllOrders);
 

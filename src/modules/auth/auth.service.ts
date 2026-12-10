@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
+import jwt, { type SignOptions } from "jsonwebtoken";
 import { AppError } from "../../common/errors/app-error.js";
 import { env } from "../../config/env.js";
 import type { UserRepository } from "../users/user.repository.js";
@@ -44,16 +44,19 @@ export class AuthService {
       throw new AppError(401, "Invalid email or password");
     }
 
+    const tokenOptions: SignOptions = {
+      algorithm: "HS256",
+      expiresIn: env.JWT_EXPIRES_IN as SignOptions["expiresIn"],
+      subject: user.id,
+    };
+
     const accessToken = jwt.sign(
       {
         userId: user.id,
         role: user.role,
       },
       env.JWT_SECRET,
-      {
-        expiresIn: "15m",
-        subject: user.id,
-      },
+      tokenOptions,
     );
 
     const { passwordHash: _passwordHash, ...safeUser } = user;

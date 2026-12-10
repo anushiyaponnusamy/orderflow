@@ -23,7 +23,10 @@ export const loginSchema = z.object({
       .email("Please provide a valid email address")
       .transform((email) => email.toLowerCase()),
 
-    password: z.string().min(1, "Password is required"),
+    password: z
+      .string()
+      .min(1, "Password is required")
+      .max(72, "Password must not exceed 72 characters"),
   }),
 });
 

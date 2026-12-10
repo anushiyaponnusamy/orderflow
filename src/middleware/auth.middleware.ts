@@ -1,5 +1,6 @@
 import type { RequestHandler } from "express";
 import jwt from "jsonwebtoken";
+
 import { AppError } from "../common/errors/app-error.js";
 import { env } from "../config/env.js";
 import { UserRole } from "../../generated/prisma/client.js";
@@ -15,7 +16,9 @@ export const authenticate: RequestHandler = (req, _res, next) => {
   const token = authorization.slice("Bearer ".length);
 
   try {
-    const decoded = jwt.verify(token, env.JWT_SECRET);
+    const decoded = jwt.verify(token, env.JWT_SECRET, {
+      algorithms: ["HS256"],
+    });
 
     if (
       typeof decoded === "string" ||

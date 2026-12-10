@@ -1,4 +1,3 @@
-
 generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
@@ -64,6 +63,8 @@ model Product {
 
   cartItems  CartItem[]
   orderItems OrderItem[]
+
+  @@index([isActive, createdAt])
 }
 
 model Cart {
@@ -160,22 +161,22 @@ model OrderStatusHistory {
 }
 
 model OutboxEvent {
-  id            String             @id @default(uuid()) @db.Uuid
+  id            String            @id @default(uuid()) @db.Uuid
   eventType     OutboxEventType
-  eventStatus   OutboxEventStatus  @default(PENDING)
-  aggregateType String             @default("ORDER")
-  aggregateId   String             @db.Uuid
+  eventStatus   OutboxEventStatus @default(PENDING)
+  aggregateType String            @default("ORDER")
+  aggregateId   String            @db.Uuid
   payload       Json
-  attempts      Int                @default(0)
-  maxAttempts   Int                @default(5)
-  availableAt   DateTime           @default(now())
+  attempts      Int               @default(0)
+  maxAttempts   Int               @default(5)
+  availableAt   DateTime          @default(now())
   lockedAt      DateTime?
   processedAt   DateTime?
-  lastError     String?            @db.Text
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @updatedAt
+  lastError     String?           @db.Text
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
 
-  @@index([eventStatus, availableAt])
+  @@index([eventStatus, availableAt, createdAt])
+  @@index([eventStatus, lockedAt])
   @@index([aggregateType, aggregateId])
-  @@index([createdAt])
 }
