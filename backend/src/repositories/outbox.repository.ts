@@ -1,8 +1,4 @@
-
-import {
-  OutboxEventType,
-  type Prisma,
-} from "../../generated/prisma/client.js";
+import { OutboxEventType, type Prisma } from "../../generated/prisma/client.js";
 
 export interface OrderStatusOutboxPayload {
   type: "ORDER_STATUS_UPDATE";

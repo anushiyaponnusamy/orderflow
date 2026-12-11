@@ -1,4 +1,3 @@
-
 import "dotenv/config";
 
 import { sendOrderConfirmationEmail } from "../services/email.service.js";

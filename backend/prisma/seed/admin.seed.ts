@@ -1,7 +1,5 @@
-
 import bcrypt from "bcryptjs";
 import { UserRole, type PrismaClient } from "../../generated/prisma/client.js";
-
 
 export async function seedAdmin(prisma: PrismaClient) {
   const email = process.env["ADMIN_EMAIL"]?.trim().toLowerCase();

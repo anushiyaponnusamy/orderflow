@@ -1,4 +1,3 @@
-
 import { OrderStatus } from "../../../generated/prisma/client.js";
 
 import { AppError } from "../../common/errors/app-error.js";
@@ -12,15 +11,9 @@ const allowedTransitions: Partial<Record<OrderStatus, OrderStatus[]>> = {
 };
 
 export class AdminOrderService {
-  constructor(
-    private readonly adminOrderRepository: AdminOrderRepository,
-  ) {}
+  constructor(private readonly adminOrderRepository: AdminOrderRepository) {}
 
-  async getAllOrders(
-    page: number,
-    limit: number,
-    status?: OrderStatus,
-  ) {
+  async getAllOrders(page: number, limit: number, status?: OrderStatus) {
     const skip = (page - 1) * limit;
 
     const [orders, total] = await Promise.all([
@@ -49,11 +42,7 @@ export class AdminOrderService {
     return order;
   }
 
-  async updateOrderStatus(
-    id: string,
-    newStatus: OrderStatus,
-    changedById: string,
-  ) {
+  async updateOrderStatus(id: string, newStatus: OrderStatus, changedById: string) {
     const order = await this.adminOrderRepository.findOrderById(id);
 
     if (!order) {

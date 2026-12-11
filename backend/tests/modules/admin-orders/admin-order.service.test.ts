@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OrderStatus } from "../../../generated/prisma/client.js";
@@ -53,9 +52,7 @@ describe("AdminOrderService", () => {
       updateOrderStatus: vi.fn().mockResolvedValue(updatedOrder),
     };
 
-    service = new AdminOrderService(
-      repository as unknown as AdminOrderRepository,
-    );
+    service = new AdminOrderService(repository as unknown as AdminOrderRepository);
   });
 
   it("returns paginated orders", async () => {
@@ -75,11 +72,7 @@ describe("AdminOrderService", () => {
   });
 
   it("allows CONFIRMED to PROCESSING and records the admin ID", async () => {
-    await service.updateOrderStatus(
-      "order-1",
-      OrderStatus.PROCESSING,
-      "admin-1",
-    );
+    await service.updateOrderStatus("order-1", OrderStatus.PROCESSING, "admin-1");
 
     expect(repository.updateOrderStatus).toHaveBeenCalledWith(
       "order-1",
@@ -90,11 +83,7 @@ describe("AdminOrderService", () => {
   });
 
   it("emits an order status update to the correct customer", async () => {
-    await service.updateOrderStatus(
-      "order-1",
-      OrderStatus.PROCESSING,
-      "admin-1",
-    );
+    await service.updateOrderStatus("order-1", OrderStatus.PROCESSING, "admin-1");
 
     expect(emitOrderStatusUpdate).toHaveBeenCalledWith("user-1", {
       orderId: "order-1",
@@ -105,11 +94,7 @@ describe("AdminOrderService", () => {
   });
 
   it("does not enqueue email notifications directly", async () => {
-    await service.updateOrderStatus(
-      "order-1",
-      OrderStatus.PROCESSING,
-      "admin-1",
-    );
+    await service.updateOrderStatus("order-1", OrderStatus.PROCESSING, "admin-1");
 
     // Email notifications are now handled by the transactional Outbox worker.
     expect(repository.updateOrderStatus).toHaveBeenCalledOnce();

@@ -113,14 +113,12 @@ describe("OrderNotificationWorker", () => {
       email: "customer@example.com",
     });
 
-    
-expect(result).toEqual({
-  success: true,
-  orderId: "order-123",
-  notificationType: "ORDER_CONFIRMATION",
-  message: "Order notification email sent successfully",
-});
-
+    expect(result).toEqual({
+      success: true,
+      orderId: "order-123",
+      notificationType: "ORDER_CONFIRMATION",
+      message: "Order notification email sent successfully",
+    });
   });
 
   it("should propagate email sending errors for BullMQ retries", async () => {

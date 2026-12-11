@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -33,10 +32,7 @@ vi.mock("../../src/queues/order-notification.queue.js", () => ({
   },
 }));
 
-import {
-  OutboxEventStatus,
-  OutboxEventType,
-} from "../../generated/prisma/client.js";
+import { OutboxEventStatus, OutboxEventType } from "../../generated/prisma/client.js";
 
 import { processOutboxBatch } from "../../src/workers/outbox.worker.js";
 
@@ -75,9 +71,7 @@ describe("OutboxWorker", () => {
   });
 
   it("should publish a pending event successfully", async () => {
-    mocks.findMany
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([validEvent]);
+    mocks.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([validEvent]);
 
     mocks.updateMany.mockResolvedValueOnce({ count: 1 });
 
@@ -115,9 +109,7 @@ describe("OutboxWorker", () => {
   it("should schedule a retry when queue publishing fails", async () => {
     const publishError = new Error("Redis connection failed");
 
-    mocks.findMany
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([validEvent]);
+    mocks.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([validEvent]);
 
     mocks.updateMany.mockResolvedValueOnce({ count: 1 });
 
@@ -155,15 +147,11 @@ describe("OutboxWorker", () => {
       maxAttempts: 5,
     };
 
-    mocks.findMany
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([exhaustedEvent]);
+    mocks.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([exhaustedEvent]);
 
     mocks.updateMany.mockResolvedValueOnce({ count: 1 });
 
-    mocks.queueAdd.mockRejectedValueOnce(
-      new Error("Notification queue unavailable"),
-    );
+    mocks.queueAdd.mockRejectedValueOnce(new Error("Notification queue unavailable"));
 
     await processOutboxBatch();
 
@@ -188,9 +176,7 @@ describe("OutboxWorker", () => {
   });
 
   it("should not publish an event that another processor already claimed", async () => {
-    mocks.findMany
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([validEvent]);
+    mocks.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([validEvent]);
 
     mocks.updateMany.mockResolvedValueOnce({ count: 0 });
 
@@ -212,9 +198,7 @@ describe("OutboxWorker", () => {
       },
     };
 
-    mocks.findMany
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([invalidEvent]);
+    mocks.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([invalidEvent]);
 
     mocks.updateMany.mockResolvedValueOnce({ count: 1 });
 
@@ -242,9 +226,7 @@ describe("OutboxWorker", () => {
       lockedAt: new Date(Date.now() - 10 * 60 * 1000),
     };
 
-    mocks.findMany
-      .mockResolvedValueOnce([staleEvent])
-      .mockResolvedValueOnce([]);
+    mocks.findMany.mockResolvedValueOnce([staleEvent]).mockResolvedValueOnce([]);
 
     mocks.updateMany.mockResolvedValueOnce({ count: 1 });
 
@@ -275,9 +257,7 @@ describe("OutboxWorker", () => {
       lockedAt: new Date(Date.now() - 10 * 60 * 1000),
     };
 
-    mocks.findMany
-      .mockResolvedValueOnce([staleEvent])
-      .mockResolvedValueOnce([]);
+    mocks.findMany.mockResolvedValueOnce([staleEvent]).mockResolvedValueOnce([]);
 
     mocks.updateMany.mockResolvedValueOnce({ count: 1 });
 
@@ -295,8 +275,7 @@ describe("OutboxWorker", () => {
         eventStatus: OutboxEventStatus.FAILED,
         lockedAt: null,
         availableAt: expect.any(Date),
-        lastError:
-          "Maximum attempts reached after stale processing lock expired",
+        lastError: "Maximum attempts reached after stale processing lock expired",
       },
     });
   });
@@ -327,9 +306,7 @@ describe("OutboxWorker", () => {
       .mockRejectedValueOnce(new Error("Database unavailable"))
       .mockResolvedValueOnce({});
 
-    await expect(processOutboxBatch()).rejects.toThrow(
-      "Database unavailable",
-    );
+    await expect(processOutboxBatch()).rejects.toThrow("Database unavailable");
 
     await processOutboxBatch();
 

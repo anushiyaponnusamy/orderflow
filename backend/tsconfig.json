@@ -14,12 +14,12 @@
     "sourceMap": true,
     "noImplicitAny": true
   },
- "include": [
-  "src/**/*.ts",
-  "src/**/*.d.ts",
-  "tests/**/*.ts",
-  "prisma/**/*.ts",
-  "generated/prisma/**/*.ts"
-],
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.d.ts",
+    "tests/**/*.ts",
+    "prisma/**/*.ts",
+    "generated/prisma/**/*.ts"
+  ],
   "exclude": ["node_modules", "dist"]
 }

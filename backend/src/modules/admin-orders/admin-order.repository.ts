@@ -1,18 +1,11 @@
-
 import { type OrderStatus, type PrismaClient } from "../../../generated/prisma/client.js";
 
 import { AppError } from "../../common/errors/app-error.js";
 import { OutboxRepository } from "../../repositories/outbox.repository.js";
 
-type NotifiableOrderStatus =
-  | "CONFIRMED"
-  | "PROCESSING"
-  | "SHIPPED"
-  | "DELIVERED";
+type NotifiableOrderStatus = "CONFIRMED" | "PROCESSING" | "SHIPPED" | "DELIVERED";
 
-function isNotifiableOrderStatus(
-  status: OrderStatus,
-): status is NotifiableOrderStatus {
+function isNotifiableOrderStatus(status: OrderStatus): status is NotifiableOrderStatus {
   return (
     status === "CONFIRMED" ||
     status === "PROCESSING" ||
@@ -75,10 +68,7 @@ export class AdminOrderRepository {
       });
 
       if (result.count !== 1) {
-        throw new AppError(
-          409,
-          "Order status changed. Please refresh and try again",
-        );
+        throw new AppError(409, "Order status changed. Please refresh and try again");
       }
 
       // 2. Record the successful status transition.

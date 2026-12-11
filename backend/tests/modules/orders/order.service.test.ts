@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, it, expect, vi } from "vitest";
 
 const { addMock } = vi.hoisted(() => ({
@@ -37,10 +36,7 @@ describe("OrderService", () => {
 
       const orderService = new OrderService(orderRepository);
 
-      const result = await orderService.placeOrder(
-        "user-123",
-        "idempotency-key-123",
-      );
+      const result = await orderService.placeOrder("user-123", "idempotency-key-123");
 
       expect(orderRepository.createOrderFromCart).toHaveBeenCalledWith(
         "user-123",
@@ -65,9 +61,7 @@ describe("OrderService", () => {
 
     it("should propagate repository errors without enqueueing a notification", async () => {
       const orderRepository = {
-        createOrderFromCart: vi
-          .fn()
-          .mockRejectedValue(new Error("Checkout failed")),
+        createOrderFromCart: vi.fn().mockRejectedValue(new Error("Checkout failed")),
       } as unknown as OrderRepository;
 
       const orderService = new OrderService(orderRepository);
@@ -93,15 +87,9 @@ describe("OrderService", () => {
 
       const result = await orderService.getMyOrders("user-123", 2, 10);
 
-      expect(orderRepository.findOrdersByUser).toHaveBeenCalledWith(
-        "user-123",
-        10,
-        10,
-      );
+      expect(orderRepository.findOrdersByUser).toHaveBeenCalledWith("user-123", 10, 10);
 
-      expect(orderRepository.countOrdersByUser).toHaveBeenCalledWith(
-        "user-123",
-      );
+      expect(orderRepository.countOrdersByUser).toHaveBeenCalledWith("user-123");
 
       expect(result).toEqual({
         orders,
@@ -130,10 +118,7 @@ describe("OrderService", () => {
 
       const result = await orderService.getOrderById("order-123", "user-123");
 
-      expect(orderRepository.findOrderById).toHaveBeenCalledWith(
-        "order-123",
-        "user-123",
-      );
+      expect(orderRepository.findOrderById).toHaveBeenCalledWith("order-123", "user-123");
 
       expect(result).toEqual(order);
     });
@@ -145,13 +130,13 @@ describe("OrderService", () => {
 
       const orderService = new OrderService(orderRepository);
 
-      await expect(
-        orderService.getOrderById("order-123", "user-123"),
-      ).rejects.toThrow(AppError);
+      await expect(orderService.getOrderById("order-123", "user-123")).rejects.toThrow(
+        AppError,
+      );
 
-      await expect(
-        orderService.getOrderById("order-123", "user-123"),
-      ).rejects.toThrow("Order not found");
+      await expect(orderService.getOrderById("order-123", "user-123")).rejects.toThrow(
+        "Order not found",
+      );
     });
   });
 
@@ -182,10 +167,7 @@ describe("OrderService", () => {
 
       const orderService = new OrderService(orderRepository);
 
-      const result = await orderService.getOrderTracking(
-        "order-123",
-        "user-123",
-      );
+      const result = await orderService.getOrderTracking("order-123", "user-123");
 
       expect(orderRepository.findOrderTracking).toHaveBeenCalledWith(
         "order-123",
@@ -225,10 +207,7 @@ describe("OrderService", () => {
 
       const result = await orderService.cancelOrder("order-123", "user-123");
 
-      expect(orderRepository.cancelOrder).toHaveBeenCalledWith(
-        "order-123",
-        "user-123",
-      );
+      expect(orderRepository.cancelOrder).toHaveBeenCalledWith("order-123", "user-123");
 
       expect(result).toEqual(order);
     });
@@ -237,16 +216,14 @@ describe("OrderService", () => {
       const orderRepository = {
         cancelOrder: vi
           .fn()
-          .mockRejectedValue(
-            new AppError(409, "This order can no longer be cancelled"),
-          ),
+          .mockRejectedValue(new AppError(409, "This order can no longer be cancelled")),
       } as unknown as OrderRepository;
 
       const orderService = new OrderService(orderRepository);
 
-      await expect(
-        orderService.cancelOrder("order-123", "user-123"),
-      ).rejects.toThrow("This order can no longer be cancelled");
+      await expect(orderService.cancelOrder("order-123", "user-123")).rejects.toThrow(
+        "This order can no longer be cancelled",
+      );
     });
   });
 });

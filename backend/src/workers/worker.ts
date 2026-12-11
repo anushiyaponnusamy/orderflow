@@ -1,12 +1,8 @@
-
 import { logger } from "../config/logger.js";
 import { prisma } from "../config/database.js";
 import { redisConnection } from "../config/redis.js";
 import { orderNotificationWorker } from "./order-notification.worker.js";
-import {
-  startOutboxWorker,
-  stopOutboxWorker,
-} from "./outbox.worker.js";
+import { startOutboxWorker, stopOutboxWorker } from "./outbox.worker.js";
 
 logger.info("OrderFlow background worker started");
 

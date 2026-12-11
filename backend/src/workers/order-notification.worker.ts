@@ -1,4 +1,3 @@
-
 import { Worker } from "bullmq";
 
 import { logger } from "../config/logger.js";
