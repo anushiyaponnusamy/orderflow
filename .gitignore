@@ -1,7 +1,4 @@
-cd H:\myprojects\my_github_projects\orderflow
-
-@'
-# Dependencies
+﻿# Dependencies
 **/node_modules/
 
 # Environment variables and secrets
@@ -12,6 +9,9 @@ cd H:\myprojects\my_github_projects\orderflow
 # Build output
 **/dist/
 **/build/
+
+# Generated code
+**/generated/
 
 # Test coverage
 **/coverage/
@@ -38,4 +38,3 @@ Thumbs.db
 # Certificates and private keys
 *.pem
 *.key
-'@ | Set-Content .gitignore
