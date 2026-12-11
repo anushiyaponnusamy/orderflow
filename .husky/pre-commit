@@ -1,1 +1,1 @@
-npm test
+npm --prefix backend test
