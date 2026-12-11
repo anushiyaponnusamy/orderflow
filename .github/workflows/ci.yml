@@ -12,6 +12,12 @@ jobs:
 
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/orderflow?schema=public
+      REDIS_URL: redis://localhost:6379
+      JWT_SECRET: ci-only-secret-key-for-orderflow-testing-123456789
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD: CI-only-admin-password-123!
+      RESEND_API_KEY: re_test_placeholder
+      EMAIL_FROM: orders@example.com
 
     defaults:
       run:
