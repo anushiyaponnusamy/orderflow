@@ -105,7 +105,7 @@ app.use("/api/payments", paymentRoutes);
 app.use("/api/admin/orders", adminOrderRoutes);
 app.use("/api/admin/dashboard", adminDashboardRoutes);
 
-// Global error handler - must be last
+// Global error handler - must be last -
 app.use(errorHandler);
 
 // Swagger UI
