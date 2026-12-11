@@ -3,8 +3,11 @@ import { randomUUID } from "node:crypto";
 import { OrderStatus, type PrismaClient } from "../../../generated/prisma/client.js";
 
 import { AppError } from "../../common/errors/app-error.js";
+import { OutboxRepository } from "../../repositories/outbox.repository.js";
 
 export class OrderRepository {
+  private readonly outboxRepository = new OutboxRepository();
+
   constructor(private readonly db: PrismaClient) {}
 
   async createOrderFromCart(userId: string, idempotencyKey: string) {
@@ -123,7 +126,16 @@ export class OrderRepository {
           },
         });
 
-        // 7. Clear the cart after successful order creation.
+        // 7. Save the confirmation event in the same transaction.
+        await this.outboxRepository.createOrderConfirmationEvent(tx, {
+          type: "ORDER_CONFIRMATION",
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          userId: order.userId,
+          email: order.user.email,
+        });
+
+        // 8. Clear the cart after successful order creation.
         await tx.cartItem.deleteMany({
           where: {
             cartId: cart.id,

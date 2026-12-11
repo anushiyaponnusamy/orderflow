@@ -1,15 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from "vitest";
 
-const { addMock } = vi.hoisted(() => ({
-  addMock: vi.fn().mockResolvedValue(undefined),
-}));
-
-vi.mock("../../../src/queues/order-notification.queue.js", () => ({
-  orderNotificationQueue: {
-    add: addMock,
-  },
-}));
-
 import { AppError } from "../../../src/common/errors/app-error.js";
 import { OrderService } from "../../../src/modules/orders/order.service.js";
 import type { OrderRepository } from "../../../src/modules/orders/order.repository.js";
@@ -20,7 +10,7 @@ describe("OrderService", () => {
   });
 
   describe("placeOrder", () => {
-    it("should place an order and enqueue an order notification", async () => {
+    it("should create an order through the repository", async () => {
       const order = {
         id: "order-123",
         orderNumber: "ORD-123",
@@ -43,23 +33,10 @@ describe("OrderService", () => {
         "idempotency-key-123",
       );
 
-      expect(addMock).toHaveBeenCalledWith(
-        "order-confirmation",
-        {
-          orderId: "order-123",
-          orderNumber: "ORD-123",
-          userId: "user-123",
-          email: "customer@example.com",
-        },
-        {
-          jobId: "order-confirmation-order-123",
-        },
-      );
-
       expect(result).toEqual(order);
     });
 
-    it("should propagate repository errors without enqueueing a notification", async () => {
+    it("should propagate repository errors", async () => {
       const orderRepository = {
         createOrderFromCart: vi.fn().mockRejectedValue(new Error("Checkout failed")),
       } as unknown as OrderRepository;
@@ -69,8 +46,6 @@ describe("OrderService", () => {
       await expect(
         orderService.placeOrder("user-123", "idempotency-key-123"),
       ).rejects.toThrow("Checkout failed");
-
-      expect(addMock).not.toHaveBeenCalled();
     });
   });
 
@@ -88,7 +63,6 @@ describe("OrderService", () => {
       const result = await orderService.getMyOrders("user-123", 2, 10);
 
       expect(orderRepository.findOrdersByUser).toHaveBeenCalledWith("user-123", 10, 10);
-
       expect(orderRepository.countOrdersByUser).toHaveBeenCalledWith("user-123");
 
       expect(result).toEqual({
@@ -119,7 +93,6 @@ describe("OrderService", () => {
       const result = await orderService.getOrderById("order-123", "user-123");
 
       expect(orderRepository.findOrderById).toHaveBeenCalledWith("order-123", "user-123");
-
       expect(result).toEqual(order);
     });
 
@@ -208,7 +181,6 @@ describe("OrderService", () => {
       const result = await orderService.cancelOrder("order-123", "user-123");
 
       expect(orderRepository.cancelOrder).toHaveBeenCalledWith("order-123", "user-123");
-
       expect(result).toEqual(order);
     });
 

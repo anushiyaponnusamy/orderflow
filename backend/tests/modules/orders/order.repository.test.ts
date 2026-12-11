@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-import { OrderStatus, type PrismaClient } from "../../../generated/prisma/client.js";
+import {
+  OrderStatus,
+  OutboxEventType,
+  type PrismaClient,
+} from "../../../generated/prisma/client.js";
 
 import { OrderRepository } from "../../../src/modules/orders/order.repository.js";
 
@@ -60,6 +64,9 @@ describe("OrderRepository", () => {
     orderStatusHistory: {
       create: ReturnType<typeof vi.fn>;
     };
+    outboxEvent: {
+      create: ReturnType<typeof vi.fn>;
+    };
     cart: {
       findUnique: ReturnType<typeof vi.fn>;
     };
@@ -92,6 +99,12 @@ describe("OrderRepository", () => {
       orderStatusHistory: {
         create: vi.fn().mockResolvedValue({
           id: "history-123",
+        }),
+      },
+
+      outboxEvent: {
+        create: vi.fn().mockResolvedValue({
+          id: "outbox-event-123",
         }),
       },
 
@@ -129,7 +142,7 @@ describe("OrderRepository", () => {
   // --------------------------------------------------
 
   describe("createOrderFromCart", () => {
-    it("should create an order successfully and reduce inventory", async () => {
+    it("should create an order successfully, reduce inventory, and save an Outbox event", async () => {
       const result = await repository.createOrderFromCart(userId, idempotencyKey);
 
       expect(tx.cart.findUnique).toHaveBeenCalledWith({
@@ -186,6 +199,21 @@ describe("OrderRepository", () => {
         },
       });
 
+      expect(tx.outboxEvent.create).toHaveBeenCalledWith({
+        data: {
+          eventType: OutboxEventType.ORDER_CONFIRMATION,
+          aggregateType: "ORDER",
+          aggregateId: "order-123",
+          payload: {
+            type: "ORDER_CONFIRMATION",
+            orderId: "order-123",
+            orderNumber: "ORD-123",
+            userId,
+            email: "customer@example.com",
+          },
+        },
+      });
+
       expect(tx.cartItem.deleteMany).toHaveBeenCalledWith({
         where: {
           cartId: "cart-123",
@@ -205,6 +233,7 @@ describe("OrderRepository", () => {
       expect(tx.product.updateMany).not.toHaveBeenCalled();
       expect(tx.order.create).not.toHaveBeenCalled();
       expect(tx.orderStatusHistory.create).not.toHaveBeenCalled();
+      expect(tx.outboxEvent.create).not.toHaveBeenCalled();
     });
 
     it("should reject checkout when the cart is empty", async () => {
@@ -221,6 +250,7 @@ describe("OrderRepository", () => {
       expect(tx.order.create).not.toHaveBeenCalled();
       expect(tx.product.updateMany).not.toHaveBeenCalled();
       expect(tx.orderStatusHistory.create).not.toHaveBeenCalled();
+      expect(tx.outboxEvent.create).not.toHaveBeenCalled();
     });
 
     it("should reject checkout when a product is inactive", async () => {
@@ -244,6 +274,7 @@ describe("OrderRepository", () => {
       expect(tx.product.updateMany).not.toHaveBeenCalled();
       expect(tx.order.create).not.toHaveBeenCalled();
       expect(tx.orderStatusHistory.create).not.toHaveBeenCalled();
+      expect(tx.outboxEvent.create).not.toHaveBeenCalled();
     });
 
     it("should reject checkout when available stock is insufficient", async () => {
@@ -264,6 +295,7 @@ describe("OrderRepository", () => {
       expect(tx.product.updateMany).not.toHaveBeenCalled();
       expect(tx.order.create).not.toHaveBeenCalled();
       expect(tx.orderStatusHistory.create).not.toHaveBeenCalled();
+      expect(tx.outboxEvent.create).not.toHaveBeenCalled();
     });
 
     it("should reject checkout when stock changes before the atomic update", async () => {
@@ -276,6 +308,7 @@ describe("OrderRepository", () => {
       expect(tx.product.updateMany).toHaveBeenCalledTimes(1);
       expect(tx.order.create).not.toHaveBeenCalled();
       expect(tx.orderStatusHistory.create).not.toHaveBeenCalled();
+      expect(tx.outboxEvent.create).not.toHaveBeenCalled();
     });
   });
 
