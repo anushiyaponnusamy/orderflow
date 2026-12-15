@@ -1,0 +1,87 @@
+﻿@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap");
+@import "tailwindcss";
+
+/* Tailwind CSS v4 theme directive */
+/* stylelint-disable-next-line at-rule-no-unknown */
+@theme {
+  --color-french-cream: #f2e9d9;
+  --color-french-blue: #a9b9c5;
+  --color-french-blue-dark: #647f91;
+  --color-french-terracotta: #c8755b;
+  --color-french-ochre: #d7ad62;
+  --color-french-sage: #84947a;
+  --color-french-rose: #c58f91;
+  --color-french-lavender: #8d829f;
+  --color-french-ink: #293746;
+  --color-french-muted: #78818a;
+  --color-french-border: #e7ded0;
+  --color-french-white: #fffcf7;
+}
+
+:root {
+  font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  color: #293746;
+  background: #f8f5ef;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: #f8f5ef;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  color: #fffcf7;
+  background: #647f91;
+}
+
+:focus-visible {
+  outline: 2px solid #c8755b;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
