@@ -20,10 +20,10 @@ export function AdminLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  function handleLogout() {
-    logout();
-    navigate("/login", { replace: true });
-  }
+  async function handleLogout() {
+  await logout();
+  navigate("/login", { replace: true });
+}
 
   return (
     <div className="min-h-screen bg-[#F8F5EF] text-[#293746]">

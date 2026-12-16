@@ -1,11 +1,11 @@
 ﻿import { Navigate, Route, Routes } from "react-router-dom";
 
-import { PagePlaceholder } from "./components/page-placeholder";
 import AdminDashboardPage from "./features/admin/admin-dashboard-page";
 import AdminOrderDetailsPage from "./features/admin/admin-order-details-page";
 import AdminOrdersPage from "./features/admin/admin-orders-page";
 import AdminProductsPage from "./features/admin/admin-products-page";
 import { LoginPage } from "./features/auth/login-page";
+import { RegisterPage } from "./features/auth/register-page";
 import { ProtectedRoute } from "./features/auth/protected-route";
 import { useAuth } from "./features/auth/use-auth";
 import { CartPage } from "./features/cart/cart-page";
@@ -19,7 +19,15 @@ import { AdminLayout } from "./layouts/admin-layout";
 import { CustomerLayout } from "./layouts/customer-layout";
 
 function HomeRedirect() {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F8F5EF]">
+        <div className="h-9 w-9 animate-spin rounded-full border-4 border-[#E7DED0] border-t-[#C8755B]" />
+      </div>
+    );
+  }
 
   if (!isAuthenticated || !user) {
     return <Navigate to="/login" replace />;
@@ -36,16 +44,7 @@ function App() {
       <Route path="/" element={<HomeRedirect />} />
 
       <Route path="/login" element={<LoginPage />} />
-
-      <Route
-        path="/register"
-        element={
-          <PagePlaceholder
-            title="Create Account"
-            description="Create your customer account."
-          />
-        }
-      />
+      <Route path="/register" element={<RegisterPage />} />
 
       <Route element={<ProtectedRoute allowedRoles={["CUSTOMER"]} />}>
         <Route element={<CustomerLayout />}>

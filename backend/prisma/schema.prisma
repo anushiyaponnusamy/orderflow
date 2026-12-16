@@ -48,6 +48,8 @@ model User {
   orderStatusChanges OrderStatusHistory[] @relation("OrderStatusHistoryActor")
   cart               Cart?
   orders             Order[]
+  refreshSessions    RefreshSession[]
+
 }
 
 model Product {
@@ -179,4 +181,21 @@ model OutboxEvent {
   @@index([eventStatus, availableAt, createdAt])
   @@index([eventStatus, lockedAt])
   @@index([aggregateType, aggregateId])
+}
+
+model RefreshSession {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @db.Uuid
+  tokenHash         String    @unique
+  familyId          String    @db.Uuid
+  expiresAt         DateTime
+  createdAt         DateTime  @default(now())
+  revokedAt         DateTime?
+  replacedByTokenId String?   @db.Uuid
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([familyId])
+  @@index([expiresAt])
 }

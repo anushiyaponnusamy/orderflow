@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
   Minus,
@@ -290,18 +290,17 @@ export function CartPage() {
               </span>
             </div>
 
-            <button
-              type="button"
-              disabled
-              title="Checkout will be enabled in the next milestone."
-              className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-[#647F91] px-5 py-4 text-sm font-semibold text-white opacity-60"
+            <Link
+              to="/checkout"
+              className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-[#647F91] px-5 py-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#526D7F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8755B]"
             >
               Continue to checkout
               <ArrowRight size={17} />
-            </button>
+            </Link>
 
             <p className="mt-4 text-center text-xs leading-5 text-[#78818A]">
-              Checkout will be available in the next step.
+              Review your items and stock availability before placing your
+              order.
             </p>
 
             <Link

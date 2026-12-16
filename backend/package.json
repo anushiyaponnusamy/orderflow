@@ -22,7 +22,8 @@
     "db:studio": "prisma studio",
     "db:seed": "tsx prisma/seed.ts",
     "worker": "tsx src/workers/worker.ts",
-    "test:outbox": "tsx src/scripts/test-outbox-flow.ts"
+    "test:outbox": "tsx src/scripts/test-outbox-flow.ts",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "lint-staged": {
     "*.{ts,js}": [

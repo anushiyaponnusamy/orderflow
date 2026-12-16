@@ -1,4 +1,5 @@
-﻿import type {
+﻿
+import type {
   ApiResponse,
   LoginRequest,
   LoginResponse,
@@ -25,5 +26,17 @@ export const authApi = {
     );
 
     return response.data.data;
+  },
+
+  async refresh(): Promise<LoginResponse> {
+    const response = await apiClient.post<ApiResponse<LoginResponse>>(
+      "/auth/refresh",
+    );
+
+    return response.data.data;
+  },
+
+  async logout(): Promise<void> {
+    await apiClient.post("/auth/logout");
   },
 };
