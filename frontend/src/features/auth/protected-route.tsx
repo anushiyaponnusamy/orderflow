@@ -1,5 +1,4 @@
-﻿
-import { Navigate, Outlet, useLocation } from "react-router-dom";
+﻿import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { useAuth } from "./use-auth";
 import type { UserRole } from "../../types/api";

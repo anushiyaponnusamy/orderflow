@@ -34,8 +34,7 @@ function formatDate(date: string): string {
 function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError<ApiErrorResponse>(error)) {
     return (
-      error.response?.data?.message ??
-      "We couldn't load your orders. Please try again."
+      error.response?.data?.message ?? "We couldn't load your orders. Please try again."
     );
   }
 
@@ -92,9 +91,7 @@ export function OrderHistoryPage() {
           <h1 className="mt-4 font-display text-2xl font-semibold text-french-ink">
             Unable to load orders
           </h1>
-          <p className="mt-2 text-sm text-french-muted">
-            {getErrorMessage(error)}
-          </p>
+          <p className="mt-2 text-sm text-french-muted">{getErrorMessage(error)}</p>
           <button
             type="button"
             onClick={() => void refetch()}
@@ -159,10 +156,8 @@ export function OrderHistoryPage() {
             <div className="mb-4 flex items-center justify-between">
               <p className="text-sm text-french-muted">
                 {pagination?.total ?? orders.length}{" "}
-                {(pagination?.total ?? orders.length) === 1
-                  ? "order"
-                  : "orders"}{" "}
-                in your account
+                {(pagination?.total ?? orders.length) === 1 ? "order" : "orders"} in your
+                account
               </p>
               <span className="inline-flex items-center gap-1.5 text-xs text-french-muted">
                 <Clock3 className="h-3.5 w-3.5" />
@@ -203,8 +198,7 @@ export function OrderHistoryPage() {
 
                   <div className="mt-5 flex flex-col justify-between gap-4 border-t border-french-border pt-4 sm:flex-row sm:items-center">
                     <p className="text-sm text-french-muted">
-                      {order.items.length}{" "}
-                      {order.items.length === 1 ? "item" : "items"}
+                      {order.items.length} {order.items.length === 1 ? "item" : "items"}
                     </p>
 
                     <Link

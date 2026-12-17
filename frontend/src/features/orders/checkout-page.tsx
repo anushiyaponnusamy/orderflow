@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import {
   AlertCircle,
@@ -36,8 +36,7 @@ function formatPrice(priceInPaise: number): string {
 function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError<ApiErrorResponse>(error)) {
     return (
-      error.response?.data?.message ??
-      "We couldn't place your order. Please try again."
+      error.response?.data?.message ?? "We couldn't place your order. Please try again."
     );
   }
 
@@ -58,10 +57,7 @@ function getStoredCheckoutKey(fingerprint: string): string {
     try {
       const parsedAttempt = JSON.parse(storedAttempt) as StoredCheckoutAttempt;
 
-      if (
-        parsedAttempt.fingerprint === fingerprint &&
-        parsedAttempt.idempotencyKey
-      ) {
+      if (parsedAttempt.fingerprint === fingerprint && parsedAttempt.idempotencyKey) {
         return parsedAttempt.idempotencyKey;
       }
     } catch {
@@ -100,8 +96,7 @@ export function CheckoutPage() {
 
   const unavailableItems =
     cart?.items.filter(
-      (item) =>
-        !item.product.isActive || item.product.stockQuantity < item.quantity,
+      (item) => !item.product.isActive || item.product.stockQuantity < item.quantity,
     ) ?? [];
 
   const subtotal =
@@ -135,7 +130,7 @@ export function CheckoutPage() {
         queryKey: ["orders"],
       });
 
-      navigate(`/orders/${order.id}/confirmation`);
+      navigate(`/orders/${order.id}/payment`);
     },
 
     onError: () => {
@@ -169,9 +164,7 @@ export function CheckoutPage() {
           <h1 className="mt-4 font-display text-2xl font-semibold text-french-ink">
             Couldn't load your checkout
           </h1>
-          <p className="mt-2 text-sm text-french-muted">
-            {getErrorMessage(error)}
-          </p>
+          <p className="mt-2 text-sm text-french-muted">{getErrorMessage(error)}</p>
           <button
             type="button"
             onClick={() => void refetch()}
@@ -238,8 +231,7 @@ export function CheckoutPage() {
                   Your items
                 </h2>
                 <p className="mt-1 text-xs text-french-muted">
-                  {cart.items.length}{" "}
-                  {cart.items.length === 1 ? "product" : "products"}
+                  {cart.items.length} {cart.items.length === 1 ? "product" : "products"}
                 </p>
               </div>
               <ShoppingBag className="h-5 w-5 text-french-blue-dark" />
@@ -252,9 +244,7 @@ export function CheckoutPage() {
                   className="flex items-start justify-between gap-4 py-5"
                 >
                   <div className="min-w-0 flex-1">
-                    <h3 className="font-semibold text-french-ink">
-                      {item.product.name}
-                    </h3>
+                    <h3 className="font-semibold text-french-ink">{item.product.name}</h3>
                     <p className="mt-1 text-sm text-french-muted">
                       Quantity: {item.quantity}
                     </p>
@@ -300,8 +290,8 @@ export function CheckoutPage() {
                   Order processing
                 </h2>
                 <p className="mt-1 text-sm leading-6 text-french-muted">
-                  Your order will be created with a pending status. You can
-                  follow its progress from your orders page.
+                  Your order will be created with a pending status. You can follow its
+                  progress from your orders page.
                 </p>
               </div>
             </div>
@@ -336,8 +326,8 @@ export function CheckoutPage() {
           {unavailableItems.length > 0 && (
             <div className="mb-4 flex gap-2 rounded-xl border border-french-terracotta/30 bg-french-terracotta/10 p-3 text-xs leading-5 text-french-ink">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-french-terracotta" />
-              Please update or remove unavailable items in your cart before
-              placing this order.
+              Please update or remove unavailable items in your cart before placing this
+              order.
             </div>
           )}
 
@@ -389,7 +379,7 @@ export function CheckoutPage() {
           </div>
 
           <p className="mt-4 text-center text-[11px] leading-5 text-french-muted">
-            Payment is not collected in this checkout flow.
+            The next step is a simulated payment. No real money will be charged.
           </p>
         </aside>
       </div>

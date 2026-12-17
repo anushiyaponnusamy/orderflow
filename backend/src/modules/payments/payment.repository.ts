@@ -7,10 +7,13 @@ import {
 } from "../../../generated/prisma/client.js";
 
 import { AppError } from "../../common/errors/app-error.js";
+import { OutboxRepository } from "../../repositories/outbox.repository.js";
 
 export type PaymentOutcome = "SUCCESS" | "FAILURE";
 
 export class PaymentRepository {
+  private readonly outboxRepository = new OutboxRepository();
+
   constructor(private readonly db: PrismaClient) {}
 
   async processPayment(
@@ -26,13 +29,20 @@ export class PaymentRepository {
             id: orderId,
             userId,
           },
+          include: {
+            user: {
+              select: {
+                email: true,
+              },
+            },
+          },
         });
 
         if (!order) {
           throw new AppError(404, "Order not found");
         }
 
-        // Return the original result when the same key is reused.
+        // Reuse the original result when the same key is submitted again.
         const existingAttempt = await tx.paymentAttempt.findUnique({
           where: {
             orderId_idempotencyKey: {
@@ -52,8 +62,8 @@ export class PaymentRepository {
 
         const succeeded = outcome === "SUCCESS";
 
-        // A successful payment must confirm the order atomically.
         if (succeeded) {
+          // Confirm the order only if it is still pending.
           const updateResult = await tx.order.updateMany({
             where: {
               id: orderId,
@@ -68,6 +78,26 @@ export class PaymentRepository {
           if (updateResult.count !== 1) {
             throw new AppError(409, "Order status changed. Please retry payment");
           }
+
+          // Record the status transition in the order timeline.
+          await tx.orderStatusHistory.create({
+            data: {
+              orderId,
+              status: OrderStatus.CONFIRMED,
+              changedById: userId,
+              note: "Payment completed successfully",
+            },
+          });
+
+          // Queue the customer notification in the same transaction.
+          await this.outboxRepository.createOrderStatusUpdateEvent(tx, {
+            type: "ORDER_STATUS_UPDATE",
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            userId: order.userId,
+            email: order.user.email,
+            status: "CONFIRMED",
+          });
         }
 
         return tx.paymentAttempt.create({
@@ -82,8 +112,7 @@ export class PaymentRepository {
         });
       });
     } catch (error: unknown) {
-      // Recover the original result if simultaneous requests
-      // use the same idempotency key.
+      // Recover the original result if simultaneous requests use the same key.
       if (
         typeof error === "object" &&
         error !== null &&

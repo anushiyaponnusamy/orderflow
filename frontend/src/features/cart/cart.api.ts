@@ -14,18 +14,12 @@ export const cartApi = {
   },
 
   async addItem(input: AddCartItemRequest): Promise<Cart> {
-    const response = await apiClient.post<ApiResponse<Cart>>(
-      "/cart/items",
-      input,
-    );
+    const response = await apiClient.post<ApiResponse<Cart>>("/cart/items", input);
 
     return response.data.data;
   },
 
-  async updateItem(
-    productId: string,
-    input: UpdateCartItemRequest,
-  ): Promise<Cart> {
+  async updateItem(productId: string, input: UpdateCartItemRequest): Promise<Cart> {
     const response = await apiClient.patch<ApiResponse<Cart>>(
       `/cart/items/${productId}`,
       input,

@@ -1,11 +1,5 @@
 ﻿import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import {
-  ArrowUpRight,
-  LogOut,
-  Package,
-  ShoppingBag,
-  ShoppingCart,
-} from "lucide-react";
+import { ArrowUpRight, LogOut, Package, ShoppingBag, ShoppingCart } from "lucide-react";
 
 import { useAuth } from "../features/auth/use-auth";
 
@@ -19,19 +13,16 @@ export function CustomerLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
- async function handleLogout() {
-  await logout();
-  navigate("/login", { replace: true });
-}
+  async function handleLogout() {
+    await logout();
+    navigate("/login", { replace: true });
+  }
 
   return (
     <div className="min-h-screen bg-[#F8F5EF] text-[#293746]">
       <header className="sticky top-0 z-40 border-b border-[#E7DED0] bg-[#FFFCF7]/95 backdrop-blur-xl">
         <div className="mx-auto flex min-h-[76px] max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
-          <NavLink
-            to="/products"
-            className="group flex shrink-0 items-center gap-3"
-          >
+          <NavLink to="/products" className="group flex shrink-0 items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#647F91] text-xl font-semibold text-white shadow-sm transition-transform duration-300 group-hover:rotate-[-5deg]">
               O
             </div>
@@ -77,9 +68,7 @@ export function CustomerLayout() {
               <p className="max-w-40 truncate text-xs font-medium text-[#293746]">
                 {user?.email}
               </p>
-              <p className="text-[10px] tracking-wide text-[#78818A]">
-                CUSTOMER ACCOUNT
-              </p>
+              <p className="text-[10px] tracking-wide text-[#78818A]">CUSTOMER ACCOUNT</p>
             </div>
 
             <div className="hidden h-9 w-9 items-center justify-center rounded-full bg-[#F2E9D9] text-sm font-semibold text-[#647F91] sm:flex">

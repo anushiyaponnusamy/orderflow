@@ -1,11 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  ChevronLeft,
-  ChevronRight,
-  ClipboardList,
-  RefreshCw,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, ClipboardList, RefreshCw } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { apiClient } from "../../lib/api-client";
@@ -71,16 +66,13 @@ export default function AdminOrdersPage() {
   const { data, isPending, isError, refetch, isFetching } = useQuery({
     queryKey: ["admin-orders", page, status],
     queryFn: async () => {
-      const response = await apiClient.get<AdminOrdersResponse>(
-        "/admin/orders",
-        {
-          params: {
-            page,
-            limit: 10,
-            ...(status !== "ALL" ? { status } : {}),
-          },
+      const response = await apiClient.get<AdminOrdersResponse>("/admin/orders", {
+        params: {
+          page,
+          limit: 10,
+          ...(status !== "ALL" ? { status } : {}),
         },
-      );
+      });
 
       return response.data;
     },
@@ -95,10 +87,7 @@ export default function AdminOrdersPage() {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
         <div className="text-center">
-          <RefreshCw
-            size={28}
-            className="mx-auto animate-spin text-french-blue-dark"
-          />
+          <RefreshCw size={28} className="mx-auto animate-spin text-french-blue-dark" />
           <p className="mt-4 text-sm text-french-muted">Loading orders...</p>
         </div>
       </div>
@@ -169,9 +158,7 @@ export default function AdminOrdersPage() {
           <select
             id="order-status-filter"
             value={status}
-            onChange={(event) =>
-              handleStatusChange(event.target.value as StatusFilter)
-            }
+            onChange={(event) => handleStatusChange(event.target.value as StatusFilter)}
             className="min-w-44 rounded-xl border border-french-border bg-french-white px-4 py-2.5 text-sm text-french-ink outline-none transition focus:border-french-blue-dark focus:ring-2 focus:ring-french-blue/30"
           >
             <option value="ALL">All statuses</option>
@@ -221,10 +208,7 @@ export default function AdminOrdersPage() {
               </thead>
               <tbody className="divide-y divide-french-border">
                 {orders.map((order) => (
-                  <tr
-                    key={order.id}
-                    className="transition hover:bg-french-cream/25"
-                  >
+                  <tr key={order.id} className="transition hover:bg-french-cream/25">
                     <td className="px-6 py-4">
                       <span className="text-sm font-semibold text-french-ink">
                         {order.orderNumber}
@@ -237,10 +221,7 @@ export default function AdminOrdersPage() {
                       {formatDate(order.createdAt)}
                     </td>
                     <td className="px-6 py-4 text-sm text-french-muted">
-                      {order.items.reduce(
-                        (total, item) => total + item.quantity,
-                        0,
-                      )}
+                      {order.items.reduce((total, item) => total + item.quantity, 0)}
                     </td>
                     <td className="px-6 py-4 text-sm font-semibold text-french-ink">
                       {formatCurrency(order.totalInPaise)}

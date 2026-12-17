@@ -12,8 +12,12 @@ describe("PaymentRepository", () => {
   const order = {
     id: "order-123",
     userId: "user-123",
+    orderNumber: "ORD-123",
     status: OrderStatus.PENDING,
     totalInPaise: 100000,
+    user: {
+      email: "customer@example.com",
+    },
   };
 
   let tx: {
@@ -23,6 +27,12 @@ describe("PaymentRepository", () => {
     };
     paymentAttempt: {
       findUnique: ReturnType<typeof vi.fn>;
+      create: ReturnType<typeof vi.fn>;
+    };
+    orderStatusHistory: {
+      create: ReturnType<typeof vi.fn>;
+    };
+    outboxEvent: {
       create: ReturnType<typeof vi.fn>;
     };
   };
@@ -46,6 +56,12 @@ describe("PaymentRepository", () => {
             Promise.resolve({ id: "payment-123", ...data }),
           ),
       },
+      orderStatusHistory: {
+        create: vi.fn().mockResolvedValue({}),
+      },
+      outboxEvent: {
+        create: vi.fn().mockResolvedValue({}),
+      },
     };
 
     db = {
@@ -64,7 +80,7 @@ describe("PaymentRepository", () => {
     repository = new PaymentRepository(db);
   });
 
-  it("should record a successful payment and confirm the order", async () => {
+  it("should record a successful payment, confirm the order and create notification records", async () => {
     const result = await repository.processPayment(
       "order-123",
       "user-123",
@@ -80,6 +96,31 @@ describe("PaymentRepository", () => {
       },
       data: {
         status: OrderStatus.CONFIRMED,
+      },
+    });
+
+    expect(tx.orderStatusHistory.create).toHaveBeenCalledWith({
+      data: {
+        orderId: "order-123",
+        status: OrderStatus.CONFIRMED,
+        changedById: "user-123",
+        note: "Payment completed successfully",
+      },
+    });
+
+    expect(tx.outboxEvent.create).toHaveBeenCalledWith({
+      data: {
+        eventType: "ORDER_STATUS_UPDATE",
+        aggregateType: "ORDER",
+        aggregateId: "order-123",
+        payload: {
+          type: "ORDER_STATUS_UPDATE",
+          orderId: "order-123",
+          orderNumber: "ORD-123",
+          userId: "user-123",
+          email: "customer@example.com",
+          status: "CONFIRMED",
+        },
       },
     });
 
@@ -104,6 +145,8 @@ describe("PaymentRepository", () => {
     );
 
     expect(tx.order.updateMany).not.toHaveBeenCalled();
+    expect(tx.orderStatusHistory.create).not.toHaveBeenCalled();
+    expect(tx.outboxEvent.create).not.toHaveBeenCalled();
 
     expect(tx.paymentAttempt.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
@@ -134,6 +177,8 @@ describe("PaymentRepository", () => {
     expect(result).toEqual(existingAttempt);
     expect(tx.paymentAttempt.create).not.toHaveBeenCalled();
     expect(tx.order.updateMany).not.toHaveBeenCalled();
+    expect(tx.orderStatusHistory.create).not.toHaveBeenCalled();
+    expect(tx.outboxEvent.create).not.toHaveBeenCalled();
   });
 
   it("should reject payment for an order that does not exist", async () => {

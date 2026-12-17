@@ -36,13 +36,8 @@ export function CartPage() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({
-      productId,
-      quantity,
-    }: {
-      productId: string;
-      quantity: number;
-    }) => cartApi.updateItem(productId, { quantity }),
+    mutationFn: ({ productId, quantity }: { productId: string; quantity: number }) =>
+      cartApi.updateItem(productId, { quantity }),
     onSuccess: (updatedCart) => {
       queryClient.setQueryData<Cart>(["cart"], updatedCart);
     },
@@ -99,9 +94,7 @@ export function CartPage() {
   );
 
   const isUpdating =
-    updateMutation.isPending ||
-    removeMutation.isPending ||
-    clearMutation.isPending;
+    updateMutation.isPending || removeMutation.isPending || clearMutation.isPending;
 
   return (
     <div className="space-y-8">
@@ -177,8 +170,7 @@ export function CartPage() {
                     </Link>
 
                     <p className="mt-1 line-clamp-2 text-sm text-[#78818A]">
-                      {item.product.description ||
-                        "Selected from our collection."}
+                      {item.product.description || "Selected from our collection."}
                     </p>
 
                     <p className="mt-3 text-sm font-semibold text-[#293746]">
@@ -219,8 +211,7 @@ export function CartPage() {
                         disabled={
                           isUpdating ||
                           !productAvailable ||
-                          item.quantity >=
-                            Math.min(item.product.stockQuantity, 100)
+                          item.quantity >= Math.min(item.product.stockQuantity, 100)
                         }
                         onClick={() =>
                           updateMutation.mutate({
@@ -267,9 +258,7 @@ export function CartPage() {
             <div className="my-6 space-y-4 border-y border-[#E7DED0] py-5">
               <div className="flex justify-between text-sm text-[#78818A]">
                 <span>Items ({cart.items.length})</span>
-                <span>
-                  {cart.items.reduce((sum, item) => sum + item.quantity, 0)}
-                </span>
+                <span>{cart.items.reduce((sum, item) => sum + item.quantity, 0)}</span>
               </div>
 
               <div className="flex justify-between text-sm text-[#78818A]">
@@ -299,8 +288,7 @@ export function CartPage() {
             </Link>
 
             <p className="mt-4 text-center text-xs leading-5 text-[#78818A]">
-              Review your items and stock availability before placing your
-              order.
+              Review your items and stock availability before placing your order.
             </p>
 
             <Link
@@ -313,9 +301,7 @@ export function CartPage() {
         </div>
       )}
 
-      {(updateMutation.isError ||
-        removeMutation.isError ||
-        clearMutation.isError) && (
+      {(updateMutation.isError || removeMutation.isError || clearMutation.isError) && (
         <p role="alert" className="text-sm text-[#C8755B]">
           {(updateMutation.error || removeMutation.error || clearMutation.error)
             ?.message || "Unable to update your cart. Please try again."}

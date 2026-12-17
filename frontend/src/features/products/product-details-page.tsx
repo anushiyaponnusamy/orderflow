@@ -36,9 +36,7 @@ export function ProductDetailsPage() {
     queryKey: ["product", id],
     enabled: Boolean(id),
     queryFn: async () => {
-      const response = await apiClient.get<ApiResponse<Product>>(
-        `/products/${id}`,
-      );
+      const response = await apiClient.get<ApiResponse<Product>>(`/products/${id}`);
 
       return response.data.data;
     },
@@ -76,9 +74,7 @@ export function ProductDetailsPage() {
         <h2 className="mt-4 font-display text-2xl font-semibold text-[#293746]">
           Product unavailable
         </h2>
-        <p className="mt-2 text-sm text-[#78818A]">
-          We couldn't find this product.
-        </p>
+        <p className="mt-2 text-sm text-[#78818A]">We couldn't find this product.</p>
         <Link
           to="/products"
           className="mt-6 inline-flex rounded-xl bg-[#647F91] px-5 py-3 text-sm font-semibold text-white hover:bg-[#526D7F]"
@@ -130,9 +126,7 @@ export function ProductDetailsPage() {
 
           <div className="my-7 h-px bg-[#E7DED0]" />
 
-          <h2 className="text-sm font-semibold text-[#293746]">
-            About this product
-          </h2>
+          <h2 className="text-sm font-semibold text-[#293746]">About this product</h2>
 
           <p className="mt-3 text-sm leading-7 text-[#78818A]">
             {product.description ||
@@ -155,9 +149,7 @@ export function ProductDetailsPage() {
           {available && (
             <>
               <div className="mt-7 flex items-center gap-5">
-                <span className="text-sm font-medium text-[#78818A]">
-                  Quantity
-                </span>
+                <span className="text-sm font-medium text-[#78818A]">Quantity</span>
 
                 <div className="flex items-center rounded-xl border border-[#E7DED0]">
                   <button

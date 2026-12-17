@@ -21,9 +21,9 @@ export function AdminLayout() {
   const navigate = useNavigate();
 
   async function handleLogout() {
-  await logout();
-  navigate("/login", { replace: true });
-}
+    await logout();
+    navigate("/login", { replace: true });
+  }
 
   return (
     <div className="min-h-screen bg-[#F8F5EF] text-[#293746]">
@@ -77,9 +77,7 @@ export function AdminLayout() {
               <p className="max-w-40 truncate text-xs font-medium text-[#293746]">
                 {user?.email}
               </p>
-              <p className="text-[10px] tracking-wide text-[#78818A]">
-                ADMIN ACCOUNT
-              </p>
+              <p className="text-[10px] tracking-wide text-[#78818A]">ADMIN ACCOUNT</p>
             </div>
 
             <div className="hidden h-9 w-9 items-center justify-center rounded-full bg-[#293746] text-sm font-semibold text-[#FFFCF7] sm:flex">

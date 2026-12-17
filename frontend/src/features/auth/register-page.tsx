@@ -89,8 +89,8 @@ export function RegisterPage() {
             </h1>
 
             <p className="mx-auto mt-4 max-w-sm text-sm leading-7 text-[#78818A]">
-              Your account has been created successfully. You can now sign in
-              using your registered email address.
+              Your account has been created successfully. You can now sign in using your
+              registered email address.
             </p>
 
             <button
@@ -120,14 +120,12 @@ export function RegisterPage() {
               <h1 className="font-display text-4xl font-semibold tracking-tight text-[#293746]">
                 A fresh start,
                 <br />
-                <span className="italic text-[#647F91]">
-                  beautifully organised.
-                </span>
+                <span className="italic text-[#647F91]">beautifully organised.</span>
               </h1>
 
               <p className="mt-4 text-sm leading-7 text-[#78818A]">
-                Create your customer account to browse products, manage your
-                cart and keep track of your orders.
+                Create your customer account to browse products, manage your cart and keep
+                track of your orders.
               </p>
             </div>
 

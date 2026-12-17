@@ -33,8 +33,7 @@ export function ProductsPage() {
   });
 
   const addMutation = useMutation({
-    mutationFn: (productId: string) =>
-      cartApi.addItem({ productId, quantity: 1 }),
+    mutationFn: (productId: string) => cartApi.addItem({ productId, quantity: 1 }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["cart"] });
       setFeedback("Product added to your cart.");
@@ -65,8 +64,8 @@ export function ProductsPage() {
           </h1>
 
           <p className="mt-5 max-w-lg text-sm leading-7 text-white/70 sm:text-base">
-            Explore our collection of thoughtfully selected products. A simpler
-            way to discover what you need.
+            Explore our collection of thoughtfully selected products. A simpler way to
+            discover what you need.
           </p>
 
           <div className="mt-7 flex items-center gap-2 text-sm font-medium text-[#FFFCF7]">
@@ -92,8 +91,8 @@ export function ProductsPage() {
 
           {pagination && (
             <p className="text-sm text-[#78818A]">
-              {pagination.total}{" "}
-              {pagination.total === 1 ? "product" : "products"} available
+              {pagination.total} {pagination.total === 1 ? "product" : "products"}{" "}
+              available
             </p>
           )}
         </div>
@@ -228,9 +227,7 @@ export function ProductsPage() {
                     <div className="mt-4 grid grid-cols-[1fr_auto] gap-2">
                       <button
                         type="button"
-                        disabled={
-                          product.stockQuantity < 1 || addMutation.isPending
-                        }
+                        disabled={product.stockQuantity < 1 || addMutation.isPending}
                         onClick={() => {
                           setFeedback("");
                           addMutation.mutate(product.id);

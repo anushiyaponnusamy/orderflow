@@ -1,13 +1,7 @@
 ﻿import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
-import {
-  ArrowRight,
-  LockKeyhole,
-  Mail,
-  ShoppingBag,
-  Sparkles,
-} from "lucide-react";
+import { ArrowRight, LockKeyhole, Mail, ShoppingBag, Sparkles } from "lucide-react";
 
 import { authApi } from "./auth.api";
 import { useAuth } from "./use-auth";
@@ -59,9 +53,7 @@ export function LoginPage() {
       navigate(destination, { replace: true });
     } catch (err: unknown) {
       if (axios.isAxiosError<ApiErrorResponse>(err)) {
-        setError(
-          err.response?.data?.message ?? "Unable to sign in. Please try again.",
-        );
+        setError(err.response?.data?.message ?? "Unable to sign in. Please try again.");
       } else {
         setError("Something went wrong. Please try again.");
       }
@@ -89,9 +81,7 @@ export function LoginPage() {
                 <Sparkles size={14} />A BETTER WAY TO MANAGE ORDERS
               </div>
 
-              <p className="mb-3 text-sm font-medium text-[#C8755B]">
-                Welcome back
-              </p>
+              <p className="mb-3 text-sm font-medium text-[#C8755B]">Welcome back</p>
 
               <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight text-[#293746] sm:text-5xl">
                 Your business,
@@ -100,8 +90,8 @@ export function LoginPage() {
               </h1>
 
               <p className="mt-5 max-w-sm text-sm leading-7 text-[#78818A]">
-                Sign in to manage your orders, keep track of inventory and stay
-                connected with every delivery.
+                Sign in to manage your orders, keep track of inventory and stay connected
+                with every delivery.
               </p>
             </div>
 
@@ -252,9 +242,7 @@ export function LoginPage() {
               <div className="absolute bottom-0 right-0 h-32 w-24 rounded-t-full bg-[#C58F91] opacity-90" />
 
               <div className="absolute right-0 top-4 rotate-6 rounded-2xl border border-white/50 bg-white/70 px-4 py-3 shadow-lg backdrop-blur-sm">
-                <p className="font-display text-lg italic text-[#293746]">
-                  bonjour!
-                </p>
+                <p className="font-display text-lg italic text-[#293746]">bonjour!</p>
                 <p className="text-[9px] tracking-widest text-[#78818A]">
                   MADE WITH CARE
                 </p>
@@ -270,8 +258,8 @@ export function LoginPage() {
               <span className="italic text-[#FFFCF7]">A lot more flow.</span>
             </h2>
             <p className="mt-4 max-w-sm text-sm leading-7 text-[#293746]/75">
-              From the first order to the final delivery, keep every detail
-              moving beautifully.
+              From the first order to the final delivery, keep every detail moving
+              beautifully.
             </p>
             <p className="mt-8 text-[10px] font-semibold tracking-[0.24em] text-[#293746]/60">
               DESIGNED FOR THE WAY BUSINESS MOVES

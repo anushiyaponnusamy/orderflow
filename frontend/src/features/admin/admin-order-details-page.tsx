@@ -1,12 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  Clock3,
-  Package,
-  RefreshCw,
-  Truck,
-} from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock3, Package, RefreshCw, Truck } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 
 import { apiClient } from "../../lib/api-client";
@@ -68,9 +61,7 @@ export default function AdminOrderDetailsPage() {
     queryKey: ["admin-order", id],
     enabled: Boolean(id),
     queryFn: async () => {
-      const response = await apiClient.get<ApiResponse<Order>>(
-        `/admin/orders/${id}`,
-      );
+      const response = await apiClient.get<ApiResponse<Order>>(`/admin/orders/${id}`);
 
       return response.data.data;
     },
@@ -98,13 +89,8 @@ export default function AdminOrderDetailsPage() {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
         <div className="text-center">
-          <RefreshCw
-            size={28}
-            className="mx-auto animate-spin text-french-blue-dark"
-          />
-          <p className="mt-4 text-sm text-french-muted">
-            Loading order details...
-          </p>
+          <RefreshCw size={28} className="mx-auto animate-spin text-french-blue-dark" />
+          <p className="mt-4 text-sm text-french-muted">Loading order details...</p>
         </div>
       </div>
     );
@@ -189,9 +175,7 @@ export default function AdminOrderDetailsPage() {
                   className="flex flex-col justify-between gap-2 py-4 sm:flex-row sm:items-center"
                 >
                   <div>
-                    <p className="font-medium text-french-ink">
-                      {item.productName}
-                    </p>
+                    <p className="font-medium text-french-ink">{item.productName}</p>
                     <p className="mt-1 text-sm text-french-muted">
                       {formatCurrency(item.priceInPaise)} × {item.quantity}
                     </p>
@@ -210,9 +194,7 @@ export default function AdminOrderDetailsPage() {
               </div>
               <div className="flex justify-between font-semibold text-french-ink">
                 <span>Order total</span>
-                <span className="text-lg">
-                  {formatCurrency(order.totalInPaise)}
-                </span>
+                <span className="text-lg">{formatCurrency(order.totalInPaise)}</span>
               </div>
             </div>
           </article>
@@ -257,8 +239,7 @@ export default function AdminOrderDetailsPage() {
                     <CheckCircle2 size={16} />
                   )}
                   Mark as{" "}
-                  {upcomingStatus.charAt(0) +
-                    upcomingStatus.slice(1).toLowerCase()}
+                  {upcomingStatus.charAt(0) + upcomingStatus.slice(1).toLowerCase()}
                 </button>
               </div>
             ) : (
@@ -318,10 +299,7 @@ export default function AdminOrderDetailsPage() {
               <div className="flex justify-between gap-3 text-sm">
                 <dt className="text-french-muted">Total quantity</dt>
                 <dd className="font-medium text-french-ink">
-                  {order.items.reduce(
-                    (total, item) => total + item.quantity,
-                    0,
-                  )}
+                  {order.items.reduce((total, item) => total + item.quantity, 0)}
                 </dd>
               </div>
               <div className="flex justify-between gap-3 border-t border-french-border pt-4 text-sm">

@@ -1,9 +1,5 @@
-
 import { apiClient } from "../../lib/api-client";
-import type {
-  ApiResponse,
-  ProductListResponse,
-} from "../../types/api";
+import type { ApiResponse, ProductListResponse } from "../../types/api";
 
 export interface GetProductsParams {
   page?: number;
@@ -11,12 +7,8 @@ export interface GetProductsParams {
 }
 
 export const productsApi = {
-  async getProducts(
-    params: GetProductsParams = {},
-  ): Promise<ProductListResponse> {
-    const response = await apiClient.get<
-      ApiResponse<ProductListResponse>
-    >("/products", {
+  async getProducts(params: GetProductsParams = {}): Promise<ProductListResponse> {
+    const response = await apiClient.get<ApiResponse<ProductListResponse>>("/products", {
       params: {
         page: params.page ?? 1,
         limit: params.limit ?? 12,

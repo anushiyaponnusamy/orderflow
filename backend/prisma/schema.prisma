@@ -22,10 +22,10 @@ enum OrderStatus {
 }
 
 enum PaymentStatus {
+  PENDING
   SUCCEEDED
   FAILED
 }
-
 enum OutboxEventType {
   ORDER_CONFIRMATION
   ORDER_STATUS_UPDATE

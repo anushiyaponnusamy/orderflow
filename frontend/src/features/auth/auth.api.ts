@@ -1,5 +1,4 @@
-﻿
-import type {
+﻿import type {
   ApiResponse,
   LoginRequest,
   LoginResponse,
@@ -11,10 +10,7 @@ import { apiClient } from "../../lib/api-client";
 
 export const authApi = {
   async register(payload: RegisterRequest): Promise<User> {
-    const response = await apiClient.post<ApiResponse<User>>(
-      "/auth/register",
-      payload,
-    );
+    const response = await apiClient.post<ApiResponse<User>>("/auth/register", payload);
 
     return response.data.data;
   },
@@ -29,9 +25,7 @@ export const authApi = {
   },
 
   async refresh(): Promise<LoginResponse> {
-    const response = await apiClient.post<ApiResponse<LoginResponse>>(
-      "/auth/refresh",
-    );
+    const response = await apiClient.post<ApiResponse<LoginResponse>>("/auth/refresh");
 
     return response.data.data;
   },

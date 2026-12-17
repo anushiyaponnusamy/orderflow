@@ -13,6 +13,7 @@ import { CheckoutPage } from "./features/orders/checkout-page";
 import { OrderConfirmationPage } from "./features/orders/order-confirmation-page";
 import { OrderDetailsPage } from "./features/orders/order-details-page";
 import { OrderHistoryPage } from "./features/orders/order-history-page";
+import { PaymentPage } from "./features/orders/payment-page";
 import { ProductDetailsPage } from "./features/products/product-details-page";
 import { ProductsPage } from "./features/products/products-page";
 import { AdminLayout } from "./layouts/admin-layout";
@@ -33,9 +34,7 @@ function HomeRedirect() {
     return <Navigate to="/login" replace />;
   }
 
-  return (
-    <Navigate to={user.role === "ADMIN" ? "/admin" : "/products"} replace />
-  );
+  return <Navigate to={user.role === "ADMIN" ? "/admin" : "/products"} replace />;
 }
 
 function App() {
@@ -54,10 +53,8 @@ function App() {
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/orders" element={<OrderHistoryPage />} />
           <Route path="/orders/:id" element={<OrderDetailsPage />} />
-          <Route
-            path="/orders/:id/confirmation"
-            element={<OrderConfirmationPage />}
-          />
+          <Route path="/orders/:id/payment" element={<PaymentPage />} />
+          <Route path="/orders/:id/confirmation" element={<OrderConfirmationPage />} />
         </Route>
       </Route>
 

@@ -78,10 +78,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
 
     window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
-    window.addEventListener(
-      SESSION_REFRESHED_EVENT,
-      handleSessionRefreshed,
-    );
+    window.addEventListener(SESSION_REFRESHED_EVENT, handleSessionRefreshed);
 
     if (!bootstrapPromise) {
       bootstrapPromise = authApi.refresh().finally(() => {
@@ -112,10 +109,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return () => {
       isMounted = false;
       window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
-      window.removeEventListener(
-        SESSION_REFRESHED_EVENT,
-        handleSessionRefreshed,
-      );
+      window.removeEventListener(SESSION_REFRESHED_EVENT, handleSessionRefreshed);
     };
   }, []);
 

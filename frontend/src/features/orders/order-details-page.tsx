@@ -43,9 +43,7 @@ function formatDate(date: string): string {
 
 function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError<ApiErrorResponse>(error)) {
-    return (
-      error.response?.data?.message ?? "Something went wrong. Please try again."
-    );
+    return error.response?.data?.message ?? "Something went wrong. Please try again.";
   }
 
   return "Something went wrong. Please try again.";
@@ -124,9 +122,7 @@ export function OrderDetailsPage() {
   if (!id) {
     return (
       <main className="mx-auto max-w-6xl px-5 py-16">
-        <p className="text-center text-french-muted">
-          No order was selected.
-        </p>
+        <p className="text-center text-french-muted">No order was selected.</p>
       </main>
     );
   }
@@ -150,9 +146,7 @@ export function OrderDetailsPage() {
           <h1 className="mt-4 font-display text-2xl font-semibold text-french-ink">
             Unable to load this order
           </h1>
-          <p className="mt-2 text-sm text-french-muted">
-            {getErrorMessage(orderError)}
-          </p>
+          <p className="mt-2 text-sm text-french-muted">{getErrorMessage(orderError)}</p>
           <button
             type="button"
             onClick={() => void refetchOrder()}
@@ -228,8 +222,8 @@ export function OrderDetailsPage() {
           <div>
             <p className="font-semibold">Order cancelled successfully</p>
             <p className="mt-1 text-french-muted">
-              Your order has been cancelled and the item quantities have been
-              restored to inventory.
+              Your order has been cancelled and the item quantities have been restored to
+              inventory.
             </p>
           </div>
         </div>
@@ -286,23 +280,17 @@ export function OrderDetailsPage() {
               <div className="mt-8">
                 <div className="space-y-0">
                   {ORDER_STEPS.map((step, index) => {
-                    const isComplete =
-                      currentStep >= 0 && index <= currentStep;
+                    const isComplete = currentStep >= 0 && index <= currentStep;
                     const historyEntry = tracking?.statusHistory.find(
                       (entry) => entry.status === step,
                     );
 
                     return (
-                      <div
-                        key={step}
-                        className="relative flex gap-4 pb-7 last:pb-0"
-                      >
+                      <div key={step} className="relative flex gap-4 pb-7 last:pb-0">
                         {index < ORDER_STEPS.length - 1 && (
                           <div
                             className={`absolute left-[11px] top-6 h-full w-0.5 ${
-                              currentStep > index
-                                ? "bg-french-sage"
-                                : "bg-french-border"
+                              currentStep > index ? "bg-french-sage" : "bg-french-border"
                             }`}
                           />
                         )}
@@ -318,9 +306,7 @@ export function OrderDetailsPage() {
                         <div className="min-w-0 flex-1">
                           <p
                             className={`text-sm font-semibold ${
-                              isComplete
-                                ? "text-french-ink"
-                                : "text-french-muted"
+                              isComplete ? "text-french-ink" : "text-french-muted"
                             }`}
                           >
                             {getStatusLabel(step)}
@@ -332,9 +318,7 @@ export function OrderDetailsPage() {
                             </p>
                           ) : (
                             <p className="mt-1 text-xs text-french-muted">
-                              {isComplete
-                                ? "Status updated"
-                                : "Awaiting this step"}
+                              {isComplete ? "Status updated" : "Awaiting this step"}
                             </p>
                           )}
 
@@ -351,8 +335,7 @@ export function OrderDetailsPage() {
 
                 {isDelivered && (
                   <div className="mt-5 rounded-xl bg-french-sage/15 p-4 text-sm font-medium text-[#526A45]">
-                    Your order has been delivered. We hope you enjoy your
-                    purchase!
+                    Your order has been delivered. We hope you enjoy your purchase!
                   </div>
                 )}
               </div>
@@ -374,9 +357,7 @@ export function OrderDetailsPage() {
                   className="flex items-start justify-between gap-4 py-5 last:pb-0"
                 >
                   <div className="min-w-0">
-                    <p className="font-semibold text-french-ink">
-                      {item.productName}
-                    </p>
+                    <p className="font-semibold text-french-ink">{item.productName}</p>
                     <p className="mt-1 text-sm text-french-muted">
                       {formatPrice(item.priceInPaise)} × {item.quantity}
                     </p>
@@ -417,8 +398,7 @@ export function OrderDetailsPage() {
             </div>
 
             <p className="mt-4 text-xs leading-5 text-french-muted">
-              Payment is not collected in this checkout flow. This page displays
-              your order total, not a payment receipt.
+              Payment is simulated for this portfolio demo. No real money is charged.
             </p>
           </section>
 

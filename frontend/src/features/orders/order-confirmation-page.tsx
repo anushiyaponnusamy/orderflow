@@ -84,8 +84,8 @@ export function OrderConfirmationPage() {
           </h1>
 
           <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#78818A]">
-            Your order has been successfully placed. You can use the details
-            below to keep track of it.
+            Your order has been successfully placed. You can use the details below to keep
+            track of it.
           </p>
         </div>
 
@@ -149,10 +149,7 @@ export function OrderConfirmationPage() {
 
         <div className="divide-y divide-[#E7DED0]">
           {order.items.map((item) => (
-            <div
-              key={item.id}
-              className="flex items-center justify-between gap-4 py-4"
-            >
+            <div key={item.id} className="flex items-center justify-between gap-4 py-4">
               <div>
                 <p className="font-medium text-[#293746]">{item.productName}</p>
 

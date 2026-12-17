@@ -1,12 +1,7 @@
 ﻿export type UserRole = "CUSTOMER" | "ADMIN";
 
 export type OrderStatus =
-  | "PENDING"
-  | "CONFIRMED"
-  | "PROCESSING"
-  | "SHIPPED"
-  | "DELIVERED"
-  | "CANCELLED";
+  "PENDING" | "CONFIRMED" | "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED";
 
 export interface User {
   id: string;
@@ -155,4 +150,18 @@ export interface AddCartItemRequest {
 
 export interface UpdateCartItemRequest {
   quantity: number;
+}
+export type PaymentOutcome = "SUCCESS" | "FAILURE";
+
+export type PaymentStatus = "SUCCEEDED" | "FAILED";
+
+export interface PaymentAttempt {
+  id: string;
+  orderId: string;
+  idempotencyKey: string;
+  status: PaymentStatus;
+  amountInPaise: number;
+  providerReference: string | null;
+  failureReason: string | null;
+  createdAt: string;
 }

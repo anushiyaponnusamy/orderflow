@@ -139,13 +139,8 @@ export default function AdminDashboardPage() {
     return (
       <div className="flex min-h-[55vh] items-center justify-center">
         <div className="text-center">
-          <RefreshCw
-            className="mx-auto animate-spin text-french-blue-dark"
-            size={28}
-          />
-          <p className="mt-4 text-sm text-french-muted">
-            Preparing your dashboard...
-          </p>
+          <RefreshCw className="mx-auto animate-spin text-french-blue-dark" size={28} />
+          <p className="mt-4 text-sm text-french-muted">Preparing your dashboard...</p>
         </div>
       </div>
     );
@@ -291,12 +286,10 @@ export default function AdminDashboardPage() {
           </div>
 
           <div className="mt-7">
-            <h2 className="font-display text-2xl font-semibold">
-              Keep things moving.
-            </h2>
+            <h2 className="font-display text-2xl font-semibold">Keep things moving.</h2>
             <p className="mt-3 max-w-sm text-sm leading-6 text-white/65">
-              Review incoming orders and keep customers informed as their
-              purchases move through fulfilment.
+              Review incoming orders and keep customers informed as their purchases move
+              through fulfilment.
             </p>
           </div>
 
@@ -359,19 +352,13 @@ export default function AdminDashboardPage() {
               </thead>
               <tbody className="divide-y divide-french-border">
                 {stats.recentOrders.map((order) => (
-                  <tr
-                    key={order.id}
-                    className="transition hover:bg-french-cream/25"
-                  >
+                  <tr key={order.id} className="transition hover:bg-french-cream/25">
                     <td className="px-6 py-4">
                       <span className="text-sm font-semibold text-french-ink">
                         {order.orderNumber}
                       </span>
                       <p className="mt-1 text-xs text-french-muted">
-                        {order.items.reduce(
-                          (total, item) => total + item.quantity,
-                          0,
-                        )}{" "}
+                        {order.items.reduce((total, item) => total + item.quantity, 0)}{" "}
                         items
                       </p>
                     </td>

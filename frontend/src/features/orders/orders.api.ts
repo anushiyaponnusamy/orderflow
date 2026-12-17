@@ -1,10 +1,11 @@
-
 import { apiClient } from "../../lib/api-client";
 import type {
   ApiResponse,
   Order,
   OrderListResponse,
   OrderTracking,
+  PaymentAttempt,
+  PaymentOutcome,
 } from "../../types/api";
 
 export const ordersApi = {
@@ -23,17 +24,12 @@ export const ordersApi = {
   },
 
   async getOrder(orderId: string): Promise<Order> {
-    const response = await apiClient.get<ApiResponse<Order>>(
-      `/orders/${orderId}`,
-    );
+    const response = await apiClient.get<ApiResponse<Order>>(`/orders/${orderId}`);
 
     return response.data.data;
   },
 
-  async getOrders(
-    page = 1,
-    limit = 10,
-  ): Promise<OrderListResponse> {
+  async getOrders(page = 1, limit = 10): Promise<OrderListResponse> {
     const response = await apiClient.get<
       ApiResponse<Order[]> & {
         pagination: OrderListResponse["pagination"];
@@ -59,6 +55,32 @@ export const ordersApi = {
   async cancelOrder(orderId: string): Promise<Order> {
     const response = await apiClient.patch<ApiResponse<Order>>(
       `/orders/${orderId}/cancel`,
+    );
+
+    return response.data.data;
+  },
+
+  async processPayment(
+    orderId: string,
+    idempotencyKey: string,
+    outcome: PaymentOutcome,
+  ): Promise<PaymentAttempt> {
+    const response = await apiClient.post<ApiResponse<PaymentAttempt>>(
+      `/payments/${orderId}/pay`,
+      { outcome },
+      {
+        headers: {
+          "Idempotency-Key": idempotencyKey,
+        },
+      },
+    );
+
+    return response.data.data;
+  },
+
+  async getPaymentAttempts(orderId: string): Promise<PaymentAttempt[]> {
+    const response = await apiClient.get<ApiResponse<PaymentAttempt[]>>(
+      `/payments/${orderId}/payments`,
     );
 
     return response.data.data;

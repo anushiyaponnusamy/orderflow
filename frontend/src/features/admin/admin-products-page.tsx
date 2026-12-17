@@ -1,5 +1,4 @@
-﻿
-import { useState, type FormEvent } from "react";
+﻿import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronLeft,
@@ -77,18 +76,10 @@ function getPayload(form: ProductForm): ProductPayload {
 }
 
 function getErrorMessage(error: unknown) {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "response" in error
-  ) {
+  if (typeof error === "object" && error !== null && "response" in error) {
     const response = error.response;
 
-    if (
-      typeof response === "object" &&
-      response !== null &&
-      "data" in response
-    ) {
+    if (typeof response === "object" && response !== null && "data" in response) {
       const data = response.data;
 
       if (
@@ -317,21 +308,12 @@ export default function AdminProductsPage() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const {
-    data,
-    isPending,
-    isError,
-    refetch,
-    isFetching,
-  } = useQuery({
+  const { data, isPending, isError, refetch, isFetching } = useQuery({
     queryKey: ["admin-products", page],
     queryFn: async () => {
-      const response = await apiClient.get<ProductListApiResponse>(
-        "/products",
-        {
-          params: { page, limit: 10 },
-        },
-      );
+      const response = await apiClient.get<ProductListApiResponse>("/products", {
+        params: { page, limit: 10 },
+      });
 
       return response.data.data;
     },
@@ -339,10 +321,7 @@ export default function AdminProductsPage() {
 
   const createMutation = useMutation({
     mutationFn: async (payload: ProductPayload) => {
-      const response = await apiClient.post<ApiResponse<Product>>(
-        "/products",
-        payload,
-      );
+      const response = await apiClient.post<ApiResponse<Product>>("/products", payload);
 
       return response.data.data;
     },
@@ -357,13 +336,7 @@ export default function AdminProductsPage() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({
-      id,
-      payload,
-    }: {
-      id: string;
-      payload: ProductPayload;
-    }) => {
+    mutationFn: async ({ id, payload }: { id: string; payload: ProductPayload }) => {
       const response = await apiClient.patch<ApiResponse<Product>>(
         `/products/${id}`,
         payload,
@@ -383,9 +356,7 @@ export default function AdminProductsPage() {
 
   const deactivateMutation = useMutation({
     mutationFn: async (id: string) => {
-      const response = await apiClient.delete<ApiResponse<Product>>(
-        `/products/${id}`,
-      );
+      const response = await apiClient.delete<ApiResponse<Product>>(`/products/${id}`);
 
       return response.data.data;
     },
@@ -451,13 +422,8 @@ export default function AdminProductsPage() {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
         <div className="text-center">
-          <RefreshCw
-            size={28}
-            className="mx-auto animate-spin text-french-blue-dark"
-          />
-          <p className="mt-4 text-sm text-french-muted">
-            Loading product catalogue...
-          </p>
+          <RefreshCw size={28} className="mx-auto animate-spin text-french-blue-dark" />
+          <p className="mt-4 text-sm text-french-muted">Loading product catalogue...</p>
         </div>
       </div>
     );
@@ -524,7 +490,10 @@ export default function AdminProductsPage() {
       </section>
 
       {deactivateMutation.isError && (
-        <p role="alert" className="rounded-xl bg-french-rose/15 p-3 text-sm text-[#985E62]">
+        <p
+          role="alert"
+          className="rounded-xl bg-french-rose/15 p-3 text-sm text-[#985E62]"
+        >
           {getErrorMessage(deactivateMutation.error)}
         </p>
       )}
@@ -546,10 +515,7 @@ export default function AdminProductsPage() {
             aria-label="Refresh products"
             className="rounded-xl border border-french-border p-2.5 text-french-blue-dark transition hover:bg-french-cream/50 disabled:opacity-50"
           >
-            <RefreshCw
-              size={17}
-              className={isFetching ? "animate-spin" : ""}
-            />
+            <RefreshCw size={17} className={isFetching ? "animate-spin" : ""} />
           </button>
         </div>
 
@@ -584,10 +550,7 @@ export default function AdminProductsPage() {
               </thead>
               <tbody className="divide-y divide-french-border">
                 {products.map((product) => (
-                  <tr
-                    key={product.id}
-                    className="transition hover:bg-french-cream/25"
-                  >
+                  <tr key={product.id} className="transition hover:bg-french-cream/25">
                     <td className="max-w-[300px] px-6 py-4">
                       <p className="truncate text-sm font-semibold text-french-ink">
                         {product.name}
@@ -655,9 +618,7 @@ export default function AdminProductsPage() {
           <button
             type="button"
             onClick={() =>
-              setPage((current) =>
-                Math.min(pagination.totalPages, current + 1),
-              )
+              setPage((current) => Math.min(pagination.totalPages, current + 1))
             }
             disabled={page >= pagination.totalPages}
             className="inline-flex items-center gap-1 rounded-xl border border-french-border bg-french-white px-4 py-2.5 text-sm font-semibold text-french-ink transition hover:bg-french-cream/50 disabled:cursor-not-allowed disabled:opacity-40"
@@ -691,4 +652,3 @@ export default function AdminProductsPage() {
     </div>
   );
 }
-
