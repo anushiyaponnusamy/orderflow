@@ -1,11 +1,12 @@
 import { apiClient } from "../../lib/api-client";
 import type {
   ApiResponse,
+  CreateRazorpayOrderResponse,
   Order,
   OrderListResponse,
   OrderTracking,
   PaymentAttempt,
-  PaymentOutcome,
+  VerifyRazorpayPaymentRequest,
 } from "../../types/api";
 
 export const ordersApi = {
@@ -60,19 +61,30 @@ export const ordersApi = {
     return response.data.data;
   },
 
-  async processPayment(
+  async createRazorpayOrder(
     orderId: string,
     idempotencyKey: string,
-    outcome: PaymentOutcome,
-  ): Promise<PaymentAttempt> {
-    const response = await apiClient.post<ApiResponse<PaymentAttempt>>(
-      `/payments/${orderId}/pay`,
-      { outcome },
+  ): Promise<CreateRazorpayOrderResponse> {
+    const response = await apiClient.post<ApiResponse<CreateRazorpayOrderResponse>>(
+      `/payments/${orderId}/razorpay-order`,
+      {},
       {
         headers: {
           "Idempotency-Key": idempotencyKey,
         },
       },
+    );
+
+    return response.data.data;
+  },
+
+  async verifyRazorpayPayment(
+    orderId: string,
+    payment: VerifyRazorpayPaymentRequest,
+  ): Promise<PaymentAttempt> {
+    const response = await apiClient.post<ApiResponse<PaymentAttempt>>(
+      `/payments/${orderId}/verify`,
+      payment,
     );
 
     return response.data.data;

@@ -3,7 +3,7 @@
 import { authStorage } from "./auth-storage";
 import type { ApiResponse, LoginResponse } from "../types/api";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 const UNAUTHORIZED_EVENT = "orderflow:unauthorized";
 const SESSION_REFRESHED_EVENT = "orderflow:session-refreshed";

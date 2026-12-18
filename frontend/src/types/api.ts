@@ -151,9 +151,20 @@ export interface AddCartItemRequest {
 export interface UpdateCartItemRequest {
   quantity: number;
 }
-export type PaymentOutcome = "SUCCESS" | "FAILURE";
+export type PaymentStatus = "PENDING" | "SUCCEEDED" | "FAILED";
 
-export type PaymentStatus = "SUCCEEDED" | "FAILED";
+export interface CreateRazorpayOrderResponse {
+  keyId: string;
+  razorpayOrderId: string;
+  amount: number;
+  currency: string;
+}
+
+export interface VerifyRazorpayPaymentRequest {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
 
 export interface PaymentAttempt {
   id: string;

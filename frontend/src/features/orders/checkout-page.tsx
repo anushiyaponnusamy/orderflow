@@ -1,4 +1,4 @@
-﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import {
   AlertCircle,
@@ -290,8 +290,8 @@ export function CheckoutPage() {
                   Order processing
                 </h2>
                 <p className="mt-1 text-sm leading-6 text-french-muted">
-                  Your order will be created with a pending status. You can follow its
-                  progress from your orders page.
+                  Your order will be created as pending. It will be confirmed after
+                  Razorpay payment verification.
                 </p>
               </div>
             </div>
@@ -379,7 +379,8 @@ export function CheckoutPage() {
           </div>
 
           <p className="mt-4 text-center text-[11px] leading-5 text-french-muted">
-            The next step is a simulated payment. No real money will be charged.
+            The next step is secure payment through Razorpay. Your order will be confirmed
+            after payment verification.
           </p>
         </aside>
       </div>

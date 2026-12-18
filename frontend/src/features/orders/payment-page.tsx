@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import axios from "axios";
 import {
   AlertCircle,
@@ -11,8 +12,88 @@ import {
 } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
-import type { ApiErrorResponse, PaymentAttempt, PaymentOutcome } from "../../types/api";
+import type {
+  ApiErrorResponse,
+  PaymentAttempt,
+  VerifyRazorpayPaymentRequest,
+} from "../../types/api";
 import { ordersApi } from "./orders.api";
+
+interface RazorpayCheckoutResponse {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+
+interface RazorpayFailureResponse {
+  error?: {
+    description?: string;
+    reason?: string;
+  };
+}
+
+interface RazorpayOptions {
+  key: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  order_id: string;
+  handler: (response: RazorpayCheckoutResponse) => void;
+  modal: {
+    ondismiss: () => void;
+  };
+  theme: {
+    color: string;
+  };
+}
+
+interface RazorpayInstance {
+  open: () => void;
+  on: (
+    event: "payment.failed",
+    callback: (response: RazorpayFailureResponse) => void,
+  ) => void;
+}
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: RazorpayOptions) => RazorpayInstance;
+  }
+}
+
+const RAZORPAY_SCRIPT_URL = "https://checkout.razorpay.com/v1/checkout.js";
+
+function loadRazorpayScript(): Promise<boolean> {
+  if (window.Razorpay) {
+    return Promise.resolve(true);
+  }
+
+  return new Promise((resolve) => {
+    const existingScript = document.querySelector<HTMLScriptElement>(
+      `script[src="${RAZORPAY_SCRIPT_URL}"]`,
+    );
+
+    if (existingScript) {
+      existingScript.addEventListener("load", () => resolve(Boolean(window.Razorpay)), {
+        once: true,
+      });
+      existingScript.addEventListener("error", () => resolve(false), {
+        once: true,
+      });
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = RAZORPAY_SCRIPT_URL;
+    script.async = true;
+
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => resolve(false);
+
+    document.body.appendChild(script);
+  });
+}
 
 function formatPrice(priceInPaise: number): string {
   return new Intl.NumberFormat("en-IN", {
@@ -26,8 +107,12 @@ function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError<ApiErrorResponse>(error)) {
     return (
       error.response?.data?.message ??
-      "We couldn't process this payment attempt. Please try again."
+      "We couldn't process this payment. Please try again."
     );
+  }
+
+  if (error instanceof Error) {
+    return error.message;
   }
 
   return "Something went wrong. Please try again.";
@@ -52,6 +137,8 @@ export function PaymentPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
+  const [checkoutMessage, setCheckoutMessage] = useState<string | null>(null);
+
   const {
     data: order,
     isPending,
@@ -70,12 +157,18 @@ export function PaymentPage() {
     enabled: Boolean(id),
   });
 
-  const paymentMutation = useMutation({
-    mutationFn: (outcome: PaymentOutcome) =>
-      ordersApi.processPayment(id!, getPaymentKey(id!), outcome),
+  const createOrderMutation = useMutation({
+    mutationFn: (idempotencyKey: string) =>
+      ordersApi.createRazorpayOrder(id!, idempotencyKey),
+  });
+
+  const verifyPaymentMutation = useMutation({
+    mutationFn: (payment: VerifyRazorpayPaymentRequest) =>
+      ordersApi.verifyRazorpayPayment(id!, payment),
 
     onSuccess: async (attempt: PaymentAttempt) => {
       sessionStorage.removeItem(`orderflow_payment_attempt:${id}`);
+      setCheckoutMessage(null);
 
       queryClient.setQueryData<PaymentAttempt[]>(
         ["order-payment-attempts", id],
@@ -84,6 +177,7 @@ export function PaymentPage() {
 
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["order", id] }),
+        queryClient.invalidateQueries({ queryKey: ["order-payment-attempts", id] }),
         queryClient.invalidateQueries({ queryKey: ["order-tracking", id] }),
         queryClient.invalidateQueries({ queryKey: ["orders"] }),
       ]);
@@ -93,6 +187,77 @@ export function PaymentPage() {
       }
     },
   });
+
+  const isProcessing = createOrderMutation.isPending || verifyPaymentMutation.isPending;
+
+  async function handlePayment() {
+    if (!id || isProcessing) {
+      return;
+    }
+
+    setCheckoutMessage(null);
+
+    try {
+      const idempotencyKey = getPaymentKey(id);
+      const paymentOrder = await createOrderMutation.mutateAsync(idempotencyKey);
+
+      const scriptLoaded = await loadRazorpayScript();
+
+      if (!scriptLoaded || !window.Razorpay) {
+        throw new Error(
+          "Unable to load Razorpay Checkout. Please check your internet connection and try again.",
+        );
+      }
+
+      const options: RazorpayOptions = {
+        key: paymentOrder.keyId,
+        amount: paymentOrder.amount,
+        currency: paymentOrder.currency,
+        name: "OrderFlow",
+        description: `Payment for order ${order?.orderNumber ?? ""}`,
+        order_id: paymentOrder.razorpayOrderId,
+
+        handler: (response) => {
+          verifyPaymentMutation.mutate({
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_signature: response.razorpay_signature,
+          });
+        },
+
+        modal: {
+          ondismiss: () => {
+            setCheckoutMessage(
+              "Checkout was closed. Your order is still pending, and you can try again whenever you're ready.",
+            );
+          },
+        },
+
+        theme: {
+          color: "#293746",
+        },
+      };
+
+      const razorpay = new window.Razorpay(options);
+
+      razorpay.on("payment.failed", (response) => {
+        sessionStorage.removeItem(`orderflow_payment_attempt:${id}`);
+
+        setCheckoutMessage(
+          response.error?.description ??
+            response.error?.reason ??
+            "The payment could not be completed. Your order is still pending.",
+        );
+
+        void queryClient.invalidateQueries({
+          queryKey: ["order-payment-attempts", id],
+        });
+      });
+      razorpay.open();
+    } catch (error) {
+      setCheckoutMessage(getErrorMessage(error));
+    }
+  }
 
   if (!id) {
     return (
@@ -177,7 +342,8 @@ export function PaymentPage() {
           Complete your payment
         </h1>
         <p className="mt-2 text-sm leading-6 text-french-muted">
-          Choose a simulated payment outcome to complete this portfolio demo.
+          Pay securely using Razorpay. Your order will be confirmed after the payment is
+          verified.
         </p>
       </div>
 
@@ -212,67 +378,59 @@ export function PaymentPage() {
                 Previous payment attempt failed
               </p>
               <p className="mt-1 text-sm leading-5 text-french-muted">
-                Your order is still pending. You can try another payment attempt without
-                placing the order again.
+                Your order is still pending. You can safely try again without placing
+                another order.
               </p>
             </div>
           </div>
         )}
 
-        {paymentMutation.isError && (
+        {(checkoutMessage || verifyPaymentMutation.isError) && (
           <div
             role="alert"
             className="mb-5 flex items-start gap-3 rounded-xl border border-french-terracotta/30 bg-french-terracotta/10 p-4"
           >
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-french-terracotta" />
             <p className="text-sm text-french-ink">
-              {getErrorMessage(paymentMutation.error)}
+              {checkoutMessage ?? getErrorMessage(verifyPaymentMutation.error)}
             </p>
           </div>
         )}
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <button
-            type="button"
-            disabled={paymentMutation.isPending}
-            onClick={() => paymentMutation.mutate("SUCCESS")}
-            className="flex items-center justify-center gap-2 rounded-xl bg-french-sage px-5 py-4 text-sm font-semibold text-white transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {paymentMutation.isPending ? (
+        <button
+          type="button"
+          disabled={isProcessing}
+          onClick={() => void handlePayment()}
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-french-terracotta px-5 py-4 text-sm font-semibold text-white transition hover:bg-[#b7654d] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isProcessing ? (
+            <>
               <LoaderCircle className="h-4 w-4 animate-spin" />
-            ) : (
-              <CheckCircle2 className="h-4 w-4" />
-            )}
-            Simulate successful payment
-          </button>
-
-          <button
-            type="button"
-            disabled={paymentMutation.isPending}
-            onClick={() => paymentMutation.mutate("FAILURE")}
-            className="flex items-center justify-center gap-2 rounded-xl border border-french-terracotta/40 px-5 py-4 text-sm font-semibold text-french-terracotta transition hover:bg-french-terracotta/10 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {paymentMutation.isPending ? (
-              <LoaderCircle className="h-4 w-4 animate-spin" />
-            ) : (
-              <XCircle className="h-4 w-4" />
-            )}
-            Simulate failed payment
-          </button>
-        </div>
+              {verifyPaymentMutation.isPending
+                ? "Verifying payment..."
+                : "Preparing secure checkout..."}
+            </>
+          ) : (
+            <>
+              <CreditCard className="h-4 w-4" />
+              Pay {formatPrice(order.totalInPaise)}
+            </>
+          )}
+        </button>
 
         <div className="mt-6 flex items-start gap-3 rounded-xl bg-french-cream/70 p-4">
           <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-french-sage" />
           <p className="text-xs leading-5 text-french-muted">
-            Demo simulation only. No card details are collected and no real money is
-            charged. A failed attempt leaves your order pending.
+            Payments are processed securely by Razorpay. Order confirmation happens only
+            after server-side payment verification. Closing checkout does not cancel your
+            order.
           </p>
         </div>
       </section>
 
       <p className="mt-5 text-center text-xs text-french-muted">
-        {attempts.length} previous payment{" "}
-        {attempts.length === 1 ? "attempt" : "attempts"} for this order.
+        {attempts.length} payment {attempts.length === 1 ? "attempt" : "attempts"} for
+        this order.
       </p>
     </main>
   );
