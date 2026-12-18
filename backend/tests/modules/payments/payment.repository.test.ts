@@ -1,246 +1,213 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-
-import {
-  OrderStatus,
-  PaymentStatus,
-  type PrismaClient,
-} from "../../../generated/prisma/client.js";
-
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { OrderStatus, PaymentStatus } from "../../../generated/prisma/client.js";
+import { AppError } from "../../../src/common/errors/app-error.js";
 import { PaymentRepository } from "../../../src/modules/payments/payment.repository.js";
 
+const mocks = vi.hoisted(() => ({
+  orderFindUnique: vi.fn(),
+  orderUpdateMany: vi.fn(),
+  paymentAttemptFindFirst: vi.fn(),
+  paymentAttemptUpdate: vi.fn(),
+  orderStatusHistoryCreate: vi.fn(),
+  outboxEventCreate: vi.fn(),
+  transaction: vi.fn(),
+}));
+
+vi.mock("../../../src/repositories/outbox.repository.js", () => ({
+  OutboxRepository: class {
+    createOrderStatusUpdateEvent = mocks.outboxEventCreate;
+  },
+}));
+
+type MockTransaction = {
+  order: {
+    findUnique: ReturnType<typeof vi.fn>;
+    updateMany: ReturnType<typeof vi.fn>;
+  };
+  paymentAttempt: {
+    findFirst: ReturnType<typeof vi.fn>;
+    update: ReturnType<typeof vi.fn>;
+  };
+  orderStatusHistory: {
+    create: ReturnType<typeof vi.fn>;
+  };
+  outboxEvent: {
+    create: ReturnType<typeof vi.fn>;
+  };
+};
+
 describe("PaymentRepository", () => {
-  const order = {
-    id: "order-123",
-    userId: "user-123",
-    orderNumber: "ORD-123",
-    status: OrderStatus.PENDING,
-    totalInPaise: 100000,
-    user: {
-      email: "customer@example.com",
-    },
-  };
-
-  let tx: {
-    order: {
-      findFirst: ReturnType<typeof vi.fn>;
-      updateMany: ReturnType<typeof vi.fn>;
-    };
-    paymentAttempt: {
-      findUnique: ReturnType<typeof vi.fn>;
-      create: ReturnType<typeof vi.fn>;
-    };
-    orderStatusHistory: {
-      create: ReturnType<typeof vi.fn>;
-    };
-    outboxEvent: {
-      create: ReturnType<typeof vi.fn>;
-    };
-  };
-
-  let db: PrismaClient;
   let repository: PaymentRepository;
+  let tx: MockTransaction;
 
   beforeEach(() => {
     vi.clearAllMocks();
 
     tx = {
       order: {
-        findFirst: vi.fn().mockResolvedValue(order),
-        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        findUnique: mocks.orderFindUnique,
+        updateMany: mocks.orderUpdateMany,
       },
       paymentAttempt: {
-        findUnique: vi.fn().mockResolvedValue(null),
-        create: vi
-          .fn()
-          .mockImplementation(({ data }) =>
-            Promise.resolve({ id: "payment-123", ...data }),
-          ),
+        findFirst: mocks.paymentAttemptFindFirst,
+        update: mocks.paymentAttemptUpdate,
       },
       orderStatusHistory: {
-        create: vi.fn().mockResolvedValue({}),
+        create: mocks.orderStatusHistoryCreate,
       },
       outboxEvent: {
-        create: vi.fn().mockResolvedValue({}),
+        create: mocks.outboxEventCreate,
       },
     };
 
-    db = {
-      $transaction: vi.fn(async (callback: (client: typeof tx) => Promise<unknown>) =>
+    const db = {
+      $transaction: mocks.transaction,
+    };
+
+    mocks.transaction.mockImplementation(
+      async (callback: (transaction: MockTransaction) => Promise<unknown>) =>
         callback(tx),
-      ),
-      paymentAttempt: {
-        findUnique: vi.fn().mockResolvedValue(null),
-        findMany: vi.fn().mockResolvedValue([]),
-      },
-      order: {
-        findFirst: vi.fn().mockResolvedValue(order),
-      },
-    } as unknown as PrismaClient;
-
-    repository = new PaymentRepository(db);
-  });
-
-  it("should record a successful payment, confirm the order and create notification records", async () => {
-    const result = await repository.processPayment(
-      "order-123",
-      "user-123",
-      "key-123",
-      "SUCCESS",
     );
 
-    expect(tx.order.updateMany).toHaveBeenCalledWith({
-      where: {
-        id: "order-123",
-        userId: "user-123",
-        status: OrderStatus.PENDING,
-      },
-      data: {
-        status: OrderStatus.CONFIRMED,
-      },
-    });
+    repository = new PaymentRepository(
+      db as unknown as ConstructorParameters<typeof PaymentRepository>[0],
+    );
+  });
 
-    expect(tx.orderStatusHistory.create).toHaveBeenCalledWith({
-      data: {
-        orderId: "order-123",
-        status: OrderStatus.CONFIRMED,
-        changedById: "user-123",
-        note: "Payment completed successfully",
-      },
-    });
+  describe("confirmRazorpayPayment", () => {
+    const orderId = "order-123";
+    const razorpayOrderId = "razorpay-order-123";
+    const razorpayPaymentId = "razorpay-payment-123";
 
-    expect(tx.outboxEvent.create).toHaveBeenCalledWith({
-      data: {
-        eventType: "ORDER_STATUS_UPDATE",
-        aggregateType: "ORDER",
-        aggregateId: "order-123",
-        payload: {
-          type: "ORDER_STATUS_UPDATE",
-          orderId: "order-123",
-          orderNumber: "ORD-123",
-          userId: "user-123",
-          email: "customer@example.com",
-          status: "CONFIRMED",
-        },
+    const order = {
+      id: orderId,
+      userId: "user-123",
+      orderNumber: "ORD-123",
+      status: OrderStatus.PENDING,
+      user: {
+        email: "customer@example.com",
       },
-    });
+    };
 
-    expect(tx.paymentAttempt.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        orderId: "order-123",
-        idempotencyKey: "key-123",
+    const attempt = {
+      id: "attempt-123",
+      orderId,
+      providerReference: razorpayOrderId,
+      providerPaymentId: null,
+      status: PaymentStatus.PENDING,
+    };
+
+    it("confirms the order and records a successful payment", async () => {
+      mocks.orderFindUnique.mockResolvedValue(order);
+      mocks.paymentAttemptFindFirst.mockResolvedValue(attempt);
+      mocks.orderUpdateMany.mockResolvedValue({ count: 1 });
+      mocks.paymentAttemptUpdate.mockResolvedValue({
+        ...attempt,
         status: PaymentStatus.SUCCEEDED,
-        amountInPaise: 100000,
-      }),
+        providerPaymentId: razorpayPaymentId,
+      });
+      mocks.orderStatusHistoryCreate.mockResolvedValue({});
+      mocks.outboxEventCreate.mockResolvedValue({});
+
+      const result = await repository.confirmRazorpayPayment(
+        orderId,
+        razorpayOrderId,
+        razorpayPaymentId,
+      );
+
+      expect(result.status).toBe(PaymentStatus.SUCCEEDED);
+      expect(mocks.orderUpdateMany).toHaveBeenCalledWith({
+        where: {
+          id: orderId,
+          status: OrderStatus.PENDING,
+        },
+        data: {
+          status: OrderStatus.CONFIRMED,
+        },
+      });
+      expect(mocks.paymentAttemptUpdate).toHaveBeenCalled();
+      expect(mocks.orderStatusHistoryCreate).toHaveBeenCalled();
+      expect(mocks.outboxEventCreate).toHaveBeenCalled();
     });
 
-    expect(result.status).toBe(PaymentStatus.SUCCEEDED);
-  });
+    it("returns the existing successful attempt for a duplicate confirmation", async () => {
+      const successfulAttempt = {
+        ...attempt,
+        status: PaymentStatus.SUCCEEDED,
+        providerPaymentId: razorpayPaymentId,
+      };
 
-  it("should record a failed payment without confirming the order", async () => {
-    const result = await repository.processPayment(
-      "order-123",
-      "user-123",
-      "key-123",
-      "FAILURE",
-    );
+      mocks.orderFindUnique.mockResolvedValue({
+        ...order,
+        status: OrderStatus.CONFIRMED,
+      });
+      mocks.paymentAttemptFindFirst.mockResolvedValue(successfulAttempt);
 
-    expect(tx.order.updateMany).not.toHaveBeenCalled();
-    expect(tx.orderStatusHistory.create).not.toHaveBeenCalled();
-    expect(tx.outboxEvent.create).not.toHaveBeenCalled();
+      const result = await repository.confirmRazorpayPayment(
+        orderId,
+        razorpayOrderId,
+        razorpayPaymentId,
+      );
 
-    expect(tx.paymentAttempt.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        status: PaymentStatus.FAILED,
-        failureReason: "Simulated payment failure",
-        providerReference: null,
-      }),
+      expect(result).toEqual(successfulAttempt);
+      expect(mocks.orderUpdateMany).not.toHaveBeenCalled();
+      expect(mocks.paymentAttemptUpdate).not.toHaveBeenCalled();
     });
 
-    expect(result.status).toBe(PaymentStatus.FAILED);
-  });
+    it("rejects a different payment ID for an already successful attempt", async () => {
+      mocks.orderFindUnique.mockResolvedValue(order);
+      mocks.paymentAttemptFindFirst.mockResolvedValue({
+        ...attempt,
+        status: PaymentStatus.SUCCEEDED,
+        providerPaymentId: "another-payment-id",
+      });
 
-  it("should return the existing attempt for a repeated key", async () => {
-    const existingAttempt = {
-      id: "payment-123",
-      status: PaymentStatus.FAILED,
-    };
+      await expect(
+        repository.confirmRazorpayPayment(orderId, razorpayOrderId, razorpayPaymentId),
+      ).rejects.toBeInstanceOf(AppError);
 
-    tx.paymentAttempt.findUnique.mockResolvedValue(existingAttempt);
-
-    const result = await repository.processPayment(
-      "order-123",
-      "user-123",
-      "key-123",
-      "SUCCESS",
-    );
-
-    expect(result).toEqual(existingAttempt);
-    expect(tx.paymentAttempt.create).not.toHaveBeenCalled();
-    expect(tx.order.updateMany).not.toHaveBeenCalled();
-    expect(tx.orderStatusHistory.create).not.toHaveBeenCalled();
-    expect(tx.outboxEvent.create).not.toHaveBeenCalled();
-  });
-
-  it("should reject payment for an order that does not exist", async () => {
-    tx.order.findFirst.mockResolvedValue(null);
-
-    await expect(
-      repository.processPayment("order-123", "user-123", "key-123", "SUCCESS"),
-    ).rejects.toThrow("Order not found");
-  });
-
-  it("should reject payment for an already confirmed order", async () => {
-    tx.order.findFirst.mockResolvedValue({
-      ...order,
-      status: OrderStatus.CONFIRMED,
+      expect(mocks.orderUpdateMany).not.toHaveBeenCalled();
     });
 
-    await expect(
-      repository.processPayment("order-123", "user-123", "key-123", "SUCCESS"),
-    ).rejects.toThrow("Payment is not allowed for this order");
-  });
+    it("rejects when the order does not exist", async () => {
+      mocks.orderFindUnique.mockResolvedValue(null);
 
-  it("should recover an existing attempt after a duplicate-key error", async () => {
-    const existingAttempt = {
-      id: "payment-123",
-      status: PaymentStatus.SUCCEEDED,
-    };
-
-    const duplicateError = Object.assign(new Error("Unique constraint failed"), {
-      code: "P2002",
+      await expect(
+        repository.confirmRazorpayPayment(orderId, razorpayOrderId, razorpayPaymentId),
+      ).rejects.toBeInstanceOf(AppError);
     });
 
-    (db.$transaction as ReturnType<typeof vi.fn>).mockRejectedValue(duplicateError);
+    it("rejects when the payment attempt does not exist", async () => {
+      mocks.orderFindUnique.mockResolvedValue(order);
+      mocks.paymentAttemptFindFirst.mockResolvedValue(null);
 
-    (db.paymentAttempt.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue(
-      existingAttempt,
-    );
-
-    const result = await repository.processPayment(
-      "order-123",
-      "user-123",
-      "key-123",
-      "SUCCESS",
-    );
-
-    expect(result).toEqual(existingAttempt);
-  });
-
-  it("should retrieve payment attempts for the order owner", async () => {
-    const attempts = [
-      { id: "payment-1", status: PaymentStatus.FAILED },
-      { id: "payment-2", status: PaymentStatus.SUCCEEDED },
-    ];
-
-    (db.paymentAttempt.findMany as ReturnType<typeof vi.fn>).mockResolvedValue(attempts);
-
-    const result = await repository.findPaymentAttempts("order-123", "user-123");
-
-    expect(db.paymentAttempt.findMany).toHaveBeenCalledWith({
-      where: { orderId: "order-123" },
-      orderBy: { createdAt: "desc" },
+      await expect(
+        repository.confirmRazorpayPayment(orderId, razorpayOrderId, razorpayPaymentId),
+      ).rejects.toBeInstanceOf(AppError);
     });
 
-    expect(result).toEqual(attempts);
+    it("rejects when the order is not pending", async () => {
+      mocks.orderFindUnique.mockResolvedValue({
+        ...order,
+        status: OrderStatus.CANCELLED,
+      });
+      mocks.paymentAttemptFindFirst.mockResolvedValue(attempt);
+
+      await expect(
+        repository.confirmRazorpayPayment(orderId, razorpayOrderId, razorpayPaymentId),
+      ).rejects.toBeInstanceOf(AppError);
+    });
+
+    it("rejects when another request has already changed the order status", async () => {
+      mocks.orderFindUnique.mockResolvedValue(order);
+      mocks.paymentAttemptFindFirst.mockResolvedValue(attempt);
+      mocks.orderUpdateMany.mockResolvedValue({ count: 0 });
+
+      await expect(
+        repository.confirmRazorpayPayment(orderId, razorpayOrderId, razorpayPaymentId),
+      ).rejects.toBeInstanceOf(AppError);
+
+      expect(mocks.paymentAttemptUpdate).not.toHaveBeenCalled();
+    });
   });
 });

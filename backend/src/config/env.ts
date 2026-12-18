@@ -39,12 +39,27 @@ const envSchema = z
     RESEND_API_KEY: z.string().min(1, "RESEND_API_KEY is required"),
 
     EMAIL_FROM: z.string().email("EMAIL_FROM must be a valid email address"),
+    RAZORPAY_KEY_ID: z.string().optional(),
+    RAZORPAY_KEY_SECRET: z.string().optional(),
+    RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV !== "production") {
       return;
     }
-
+    for (const key of [
+      "RAZORPAY_KEY_ID",
+      "RAZORPAY_KEY_SECRET",
+      "RAZORPAY_WEBHOOK_SECRET",
+    ] as const) {
+      if (!process.env[key]) {
+        ctx.addIssue({
+          code: "custom",
+          path: [key],
+          message: `${key} is required in production`,
+        });
+      }
+    }
     for (const key of ["API_BASE_URL", "CLIENT_URL"] as const) {
       if (!process.env[key]) {
         ctx.addIssue({

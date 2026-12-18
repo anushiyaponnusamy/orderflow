@@ -3,11 +3,14 @@ import { Router } from "express";
 import { validate } from "../../common/middleware/validate.middleware.js";
 import { prisma } from "../../config/database.js";
 import { authenticate } from "../../middleware/auth.middleware.js";
-
+import { PaymentController } from "./payment.controller.js";
 import { PaymentRepository } from "./payment.repository.js";
 import { PaymentService } from "./payment.service.js";
-import { PaymentController } from "./payment.controller.js";
-import { processPaymentSchema } from "./payment.validation.js";
+import {
+  createRazorpayOrderSchema,
+  verifyRazorpayPaymentSchema,
+} from "./payment.validation.js";
+import { getOrderByIdSchema } from "../orders/order.validation.js";
 
 const router = Router();
 
@@ -15,13 +18,23 @@ const paymentRepository = new PaymentRepository(prisma);
 const paymentService = new PaymentService(paymentRepository);
 const paymentController = new PaymentController(paymentService);
 
+// Public endpoint: Razorpay authenticates this request using its webhook signature.
+router.post("/webhook", paymentController.razorpayWebhook);
+
+// Customer endpoints require authentication.
 router.use(authenticate);
 
-router.post("/:id/pay", validate(processPaymentSchema), paymentController.processPayment);
+router.post(
+  "/:id/razorpay-order",
+  validate(createRazorpayOrderSchema),
+  paymentController.createRazorpayOrder,
+);
 
-// The history route needs only the order ID.
-// Reuse the params validation from the existing order validation schema.
-import { getOrderByIdSchema } from "../orders/order.validation.js";
+router.post(
+  "/:id/verify",
+  validate(verifyRazorpayPaymentSchema),
+  paymentController.verifyRazorpayPayment,
+);
 
 router.get(
   "/:id/payments",

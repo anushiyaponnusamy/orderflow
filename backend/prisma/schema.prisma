@@ -26,6 +26,7 @@ enum PaymentStatus {
   SUCCEEDED
   FAILED
 }
+
 enum OutboxEventType {
   ORDER_CONFIRMATION
   ORDER_STATUS_UPDATE
@@ -49,7 +50,6 @@ model User {
   cart               Cart?
   orders             Order[]
   refreshSessions    RefreshSession[]
-
 }
 
 model Product {
@@ -138,6 +138,7 @@ model PaymentAttempt {
   status            PaymentStatus
   amountInPaise     Int
   providerReference String?       @unique
+  providerPaymentId String?       @unique
   failureReason     String?
   createdAt         DateTime      @default(now())
 
@@ -198,4 +199,13 @@ model RefreshSession {
   @@index([userId, expiresAt])
   @@index([familyId])
   @@index([expiresAt])
+}
+
+model RazorpayWebhookEvent {
+  id          String   @id
+  eventType   String
+  processedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
 }

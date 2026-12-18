@@ -1,44 +1,88 @@
 import type { RequestHandler } from "express";
-
-import { asyncHandler } from "../../common/middleware/async-handler.js";
 import type { PaymentService } from "./payment.service.js";
-import type { ProcessPaymentInput } from "./payment.validation.js";
+import type {
+  CreateRazorpayOrderInput,
+  VerifyRazorpayPaymentInput,
+} from "./payment.validation.js";
 
 export class PaymentController {
   constructor(private readonly paymentService: PaymentService) {}
 
-  processPayment: RequestHandler = asyncHandler(async (req, res) => {
-    const { params, headers, body } = res.locals.validated as ProcessPaymentInput;
+  createRazorpayOrder: RequestHandler = async (req, res) => {
+    const { params, headers } = res.locals.validated as CreateRazorpayOrderInput;
 
-    const payment = await this.paymentService.processPayment(
+    const payment = await this.paymentService.createRazorpayOrder(
       params.id,
       req.user!.userId,
       headers["idempotency-key"],
-      body.outcome,
     );
 
     res.status(201).json({
       success: true,
-      message:
-        payment.status === "SUCCEEDED"
-          ? "Payment completed successfully"
-          : "Payment failed",
+      message: "Razorpay order created successfully",
       data: payment,
     });
-  });
+  };
 
-  getPaymentAttempts: RequestHandler = asyncHandler(async (req, res) => {
-    const { params } = res.locals.validated as ProcessPaymentInput;
+  verifyRazorpayPayment: RequestHandler = async (_req, res) => {
+    const { params, body } = res.locals.validated as VerifyRazorpayPaymentInput;
 
-    const attempts = await this.paymentService.getPaymentAttempts(
+    const payment = await this.paymentService.verifyRazorpayPayment(
+      params.id,
+      body.razorpay_order_id,
+      body.razorpay_payment_id,
+      body.razorpay_signature,
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Payment verified successfully",
+      data: payment,
+    });
+  };
+
+  razorpayWebhook: RequestHandler = async (req, res) => {
+    const rawBody = (req as typeof req & { rawBody?: Buffer }).rawBody;
+
+    if (!rawBody) {
+      res.status(400).json({
+        success: false,
+        message: "Webhook request body is missing",
+      });
+      return;
+    }
+
+    const signature = req.header("x-razorpay-signature") || "";
+    const eventId = req.header("x-razorpay-event-id") || "";
+
+    const result = await this.paymentService.handleRazorpayWebhook(
+      rawBody,
+      signature,
+      eventId,
+      req.body,
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Razorpay webhook received",
+      data: result,
+    });
+  };
+
+  getPaymentAttempts: RequestHandler = async (req, res) => {
+    const { params } = res.locals.validated as {
+      params: { id: string };
+    };
+
+    const payments = await this.paymentService.getPaymentAttempts(
       params.id,
       req.user!.userId,
     );
 
     res.status(200).json({
       success: true,
-      message: "Payment attempts retrieved successfully",
-      data: attempts,
+      message: "Payment history retrieved successfully",
+      data: payments,
     });
-  });
+  };
 }
