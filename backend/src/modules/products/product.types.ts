@@ -3,6 +3,7 @@ export interface CreateProductData {
   slug: string;
   description?: string;
   priceInPaise: number;
+  stockQuantity: number;
 }
 
 export interface UpdateProductData {
@@ -10,4 +11,5 @@ export interface UpdateProductData {
   slug?: string;
   description?: string;
   priceInPaise?: number;
+  stockQuantity?: number;
 }

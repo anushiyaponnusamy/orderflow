@@ -58,6 +58,7 @@ describe("ProductService - Product Management", () => {
     slug: "gaming-mouse",
     description: "Gaming mouse",
     priceInPaise: 199900,
+    stockQuantity: 25,
     isActive: true,
   };
 
@@ -99,6 +100,7 @@ describe("ProductService - Product Management", () => {
       name: "Gaming Mouse",
       slug: "gaming-mouse",
       priceInPaise: 199900,
+      stockQuantity: 25,
     };
 
     repository.findProductBySlug.mockResolvedValue(null);
@@ -117,6 +119,7 @@ describe("ProductService - Product Management", () => {
       name: "Another Mouse",
       slug: "gaming-mouse",
       priceInPaise: 99900,
+      stockQuantity: 10,
     };
 
     await expect(service.createProduct(data)).rejects.toMatchObject({

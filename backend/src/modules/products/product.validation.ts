@@ -11,6 +11,7 @@ export const createProductSchema = z.object({
       .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
     description: z.string().trim().max(500).optional(),
     priceInPaise: z.number().int().positive(),
+    stockQuantity: z.number().int().nonnegative(),
   }),
 });
 
@@ -39,6 +40,7 @@ export const updateProductBodySchema = z
       .optional(),
     description: z.string().trim().max(500).optional(),
     priceInPaise: z.number().int().positive().optional(),
+    stockQuantity: z.number().int().nonnegative().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: "At least one field must be provided",

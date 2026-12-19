@@ -23,6 +23,7 @@ interface ProductForm {
   slug: string;
   description: string;
   price: string;
+  stockQuantity: string;
 }
 
 interface ProductPayload {
@@ -30,6 +31,7 @@ interface ProductPayload {
   slug: string;
   description?: string;
   priceInPaise: number;
+  stockQuantity: number;
 }
 
 interface ProductListApiResponse {
@@ -43,6 +45,7 @@ const emptyForm: ProductForm = {
   slug: "",
   description: "",
   price: "",
+  stockQuantity: "0",
 };
 
 function formatCurrency(paise: number) {
@@ -66,6 +69,7 @@ function getPayload(form: ProductForm): ProductPayload {
     name: form.name.trim(),
     slug: form.slug.trim(),
     priceInPaise: Math.round(Number(form.price) * 100),
+    stockQuantity: Number(form.stockQuantity),
   };
 
   if (form.description.trim()) {
@@ -133,22 +137,22 @@ function ProductFormPanel({
         role="dialog"
         aria-modal="true"
         aria-labelledby="product-form-title"
-        className="my-auto w-full max-w-xl rounded-2xl border border-french-border bg-french-white shadow-2xl"
+        className="my-auto w-full max-w-2xl rounded-2xl border border-french-border bg-french-white shadow-2xl"
       >
-        <div className="flex items-start justify-between border-b border-french-border px-6 py-5">
+        <div className="flex items-start justify-between border-b border-french-border px-5 py-4 sm:px-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-french-terracotta">
               Product catalogue
             </p>
             <h2
               id="product-form-title"
-              className="mt-2 font-display text-2xl font-semibold text-french-ink"
+              className="mt-1.5 font-display text-2xl font-semibold text-french-ink"
             >
               {editing ? "Edit product" : "Add a product"}
             </h2>
             <p className="mt-1 text-sm text-french-muted">
               {editing
-                ? "Update the product information in your store."
+                ? "Update product details and available stock."
                 : "Add a new item to your store catalogue."}
             </p>
           </div>
@@ -163,11 +167,14 @@ function ProductFormPanel({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5 p-6">
+        <form
+          onSubmit={handleSubmit}
+          className="grid grid-cols-1 gap-x-5 gap-y-4 p-5 sm:grid-cols-2 sm:p-6"
+        >
           <div>
             <label
               htmlFor="product-name"
-              className="mb-2 block text-sm font-semibold text-french-ink"
+              className="mb-1.5 block text-sm font-semibold text-french-ink"
             >
               Product name
             </label>
@@ -186,7 +193,7 @@ function ProductFormPanel({
           <div>
             <label
               htmlFor="product-slug"
-              className="mb-2 block text-sm font-semibold text-french-ink"
+              className="mb-1.5 block text-sm font-semibold text-french-ink"
             >
               URL slug
             </label>
@@ -207,22 +214,22 @@ function ProductFormPanel({
               placeholder="classic-linen-shirt"
               className="w-full rounded-xl border border-french-border bg-white px-4 py-3 text-sm text-french-ink outline-none transition placeholder:text-french-muted/60 focus:border-french-blue-dark focus:ring-2 focus:ring-french-blue/25"
             />
-            <p className="mt-1.5 text-xs text-french-muted">
+            <p className="mt-1 text-xs text-french-muted">
               Lowercase letters, numbers and hyphens only.
             </p>
           </div>
 
-          <div>
+          <div className="sm:col-span-2">
             <label
               htmlFor="product-description"
-              className="mb-2 block text-sm font-semibold text-french-ink"
+              className="mb-1.5 block text-sm font-semibold text-french-ink"
             >
               Description
             </label>
             <textarea
               id="product-description"
               maxLength={500}
-              rows={3}
+              rows={2}
               value={form.description}
               onChange={(event) =>
                 setForm((current) => ({
@@ -233,7 +240,7 @@ function ProductFormPanel({
               placeholder="Describe the product..."
               className="w-full resize-y rounded-xl border border-french-border bg-white px-4 py-3 text-sm text-french-ink outline-none transition placeholder:text-french-muted/60 focus:border-french-blue-dark focus:ring-2 focus:ring-french-blue/25"
             />
-            <p className="mt-1.5 text-right text-xs text-french-muted">
+            <p className="mt-1 text-right text-xs text-french-muted">
               {form.description.length}/500
             </p>
           </div>
@@ -241,13 +248,13 @@ function ProductFormPanel({
           <div>
             <label
               htmlFor="product-price"
-              className="mb-2 block text-sm font-semibold text-french-ink"
+              className="mb-1.5 block text-sm font-semibold text-french-ink"
             >
               Price (INR)
             </label>
             <div className="flex items-center rounded-xl border border-french-border bg-white focus-within:border-french-blue-dark focus-within:ring-2 focus-within:ring-french-blue/25">
               <span className="border-r border-french-border px-4 py-3 text-sm font-semibold text-french-muted">
-                â‚¹
+                ₹
               </span>
               <input
                 id="product-price"
@@ -268,16 +275,45 @@ function ProductFormPanel({
             </div>
           </div>
 
+          <div>
+            <label
+              htmlFor="product-stock"
+              className="mb-1.5 block text-sm font-semibold text-french-ink"
+            >
+              Stock quantity
+            </label>
+            <input
+              id="product-stock"
+              type="number"
+              required
+              min="0"
+              step="1"
+              inputMode="numeric"
+              value={form.stockQuantity}
+              onChange={(event) =>
+                setForm((current) => ({
+                  ...current,
+                  stockQuantity: event.target.value,
+                }))
+              }
+              placeholder="0"
+              className="w-full rounded-xl border border-french-border bg-white px-4 py-3 text-sm text-french-ink outline-none transition placeholder:text-french-muted/60 focus:border-french-blue-dark focus:ring-2 focus:ring-french-blue/25"
+            />
+            <p className="mt-1 text-xs text-french-muted">
+              Enter the available number of units.
+            </p>
+          </div>
+
           {errorMessage && (
             <p
               role="alert"
-              className="rounded-xl bg-french-rose/15 p-3 text-sm text-[#985E62]"
+              className="rounded-xl bg-french-rose/15 p-3 text-sm text-[#985E62] sm:col-span-2"
             >
               {errorMessage}
             </p>
           )}
 
-          <div className="flex flex-col-reverse gap-3 border-t border-french-border pt-5 sm:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-3 border-t border-french-border pt-4 sm:col-span-2 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={onClose}
@@ -415,6 +451,7 @@ export default function AdminProductsPage() {
     total: 0,
     totalPages: 1,
   };
+
   const products = data?.products ?? [];
   const isSaving = createMutation.isPending || updateMutation.isPending;
 
@@ -601,7 +638,7 @@ export default function AdminProductsPage() {
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <p className="text-sm text-french-muted">
           Page {pagination.page} of {Math.max(pagination.totalPages, 1)}
-          <span className="mx-2">Â·</span>
+          <span className="mx-2">·</span>
           {pagination.total.toLocaleString("en-IN")} active products
         </p>
 
@@ -639,6 +676,7 @@ export default function AdminProductsPage() {
                   slug: editingProduct.slug,
                   description: editingProduct.description ?? "",
                   price: (editingProduct.priceInPaise / 100).toFixed(2),
+                  stockQuantity: String(editingProduct.stockQuantity),
                 }
               : emptyForm
           }

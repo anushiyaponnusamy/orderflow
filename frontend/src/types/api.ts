@@ -134,6 +134,7 @@ export interface CreateProductRequest {
   slug: string;
   description?: string;
   priceInPaise: number;
+  stockQuantity: number;
 }
 
 export interface UpdateProductRequest {
@@ -141,6 +142,7 @@ export interface UpdateProductRequest {
   slug?: string;
   description?: string;
   priceInPaise?: number;
+  stockQuantity?: number;
 }
 
 export interface AddCartItemRequest {

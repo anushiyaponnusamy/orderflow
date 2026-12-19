@@ -1,6 +1,6 @@
-import type { ProductRepository } from "./product.repository.js";
 import { AppError } from "../../common/errors/app-error.js";
-import type { UpdateProductData } from "./product.types.js";
+import type { CreateProductData, UpdateProductData } from "./product.types.js";
+import type { ProductRepository } from "./product.repository.js";
 
 export class ProductService {
   constructor(private readonly productRepository: ProductRepository) {}
@@ -23,6 +23,7 @@ export class ProductService {
       },
     };
   }
+
   async getProductById(id: string) {
     const product = await this.productRepository.findActiveProductById(id);
 
@@ -32,12 +33,8 @@ export class ProductService {
 
     return product;
   }
-  async createProduct(data: {
-    name: string;
-    slug: string;
-    description?: string;
-    priceInPaise: number;
-  }) {
+
+  async createProduct(data: CreateProductData) {
     const existingProduct = await this.productRepository.findProductBySlug(data.slug);
 
     if (existingProduct) {
@@ -46,6 +43,7 @@ export class ProductService {
 
     return this.productRepository.createProduct(data);
   }
+
   async updateProduct(id: string, data: UpdateProductData) {
     const product = await this.productRepository.findActiveProductById(id);
 
@@ -63,6 +61,7 @@ export class ProductService {
 
     return this.productRepository.updateProduct(id, data);
   }
+
   async deactivateProduct(id: string) {
     const product = await this.productRepository.findActiveProductById(id);
 

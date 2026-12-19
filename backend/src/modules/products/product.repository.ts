@@ -1,5 +1,6 @@
 import type { PrismaClient } from "../../../generated/prisma/client.js";
-import type { UpdateProductData } from "./product.types.js";
+import type { CreateProductData, UpdateProductData } from "./product.types.js";
+
 export class ProductRepository {
   constructor(private readonly db: PrismaClient) {}
 
@@ -23,6 +24,7 @@ export class ProductRepository {
       },
     });
   }
+
   async findActiveProductById(id: string) {
     return this.db.product.findFirst({
       where: {
@@ -31,17 +33,14 @@ export class ProductRepository {
       },
     });
   }
+
   async findProductBySlug(slug: string) {
     return this.db.product.findUnique({
       where: { slug },
     });
   }
-  async createProduct(data: {
-    name: string;
-    slug: string;
-    description?: string;
-    priceInPaise: number;
-  }) {
+
+  async createProduct(data: CreateProductData) {
     return this.db.product.create({
       data,
     });
@@ -53,6 +52,7 @@ export class ProductRepository {
       data,
     });
   }
+
   async deactivateProduct(id: string) {
     return this.db.product.update({
       where: { id },
