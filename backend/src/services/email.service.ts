@@ -1,13 +1,12 @@
-import { Resend } from "resend";
+import emailjs from "@emailjs/nodejs";
 
 import { env } from "../config/env.js";
-
-const resend = new Resend(env.RESEND_API_KEY);
 
 export interface OrderConfirmationEmail {
   orderId: string;
   orderNumber: string;
   email: string;
+  customerName?: string;
 }
 
 export interface OrderStatusUpdateEmail {
@@ -15,55 +14,69 @@ export interface OrderStatusUpdateEmail {
   orderNumber: string;
   email: string;
   status: "CONFIRMED" | "PROCESSING" | "SHIPPED" | "DELIVERED";
+  customerName?: string;
 }
 
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
+function validateEmailConfig() {
+  const requiredConfig = {
+    EMAILJS_SERVICE_ID: env.EMAILJS_SERVICE_ID,
+    EMAILJS_PUBLIC_KEY: env.EMAILJS_PUBLIC_KEY,
+    EMAILJS_PRIVATE_KEY: env.EMAILJS_PRIVATE_KEY,
+    EMAILJS_ORDER_CONFIRMATION_TEMPLATE_ID: env.EMAILJS_ORDER_CONFIRMATION_TEMPLATE_ID,
+    EMAILJS_ORDER_STATUS_TEMPLATE_ID: env.EMAILJS_ORDER_STATUS_TEMPLATE_ID,
+  };
+
+  for (const [key, value] of Object.entries(requiredConfig)) {
+    if (!value) {
+      throw new Error(`${key} is missing from environment configuration`);
+    }
+  }
+
+  return requiredConfig as {
+    EMAILJS_SERVICE_ID: string;
+    EMAILJS_PUBLIC_KEY: string;
+    EMAILJS_PRIVATE_KEY: string;
+    EMAILJS_ORDER_CONFIRMATION_TEMPLATE_ID: string;
+    EMAILJS_ORDER_STATUS_TEMPLATE_ID: string;
+  };
+}
+
+async function sendTemplateEmail(
+  templateId: string,
+  templateParams: Record<string, string>,
+) {
+  const config = validateEmailConfig();
+
+  try {
+    return await emailjs.send(config.EMAILJS_SERVICE_ID, templateId, templateParams, {
+      publicKey: config.EMAILJS_PUBLIC_KEY,
+      privateKey: config.EMAILJS_PRIVATE_KEY,
+      limitRate: {
+        id: "orderflow-email",
+        throttle: 1100,
+      },
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+
+    throw new Error(`EmailJS delivery failed: ${message}`, {
+      cause: error,
+    });
+  }
 }
 
 export async function sendOrderConfirmationEmail(details: OrderConfirmationEmail) {
-  const orderNumber = escapeHtml(details.orderNumber);
+  const config = validateEmailConfig();
 
-  const { data, error } = await resend.emails.send({
-    from: env.EMAIL_FROM,
-    to: details.email,
-    subject: `Order Confirmation - ${details.orderNumber}`,
-    html: `
-      <div>
-        <h1>Thank you for your order!</h1>
-        <p>Your order has been successfully placed.</p>
-        <p><strong>Order Number:</strong> ${orderNumber}</p>
-        <p>We will notify you when your order status changes.</p>
-        <p>Thank you for shopping with OrderFlow.</p>
-      </div>
-    `,
-    text: `
-Thank you for your order!
-
-Your order has been successfully placed.
-
-Order Number: ${details.orderNumber}
-
-We will notify you when your order status changes.
-
-Thank you for shopping with OrderFlow.
-    `,
+  return sendTemplateEmail(config.EMAILJS_ORDER_CONFIRMATION_TEMPLATE_ID, {
+    to_email: details.email,
+    customer_name: details.customerName ?? "there",
+    order_id: details.orderNumber,
   });
-
-  if (error) {
-    throw new Error(`Failed to send order confirmation email: ${error.message}`);
-  }
-
-  return data;
 }
 
 export async function sendOrderStatusUpdateEmail(details: OrderStatusUpdateEmail) {
-  const orderNumber = escapeHtml(details.orderNumber);
+  const config = validateEmailConfig();
 
   const statusMessages = {
     CONFIRMED: "Your order has been confirmed.",
@@ -72,37 +85,11 @@ export async function sendOrderStatusUpdateEmail(details: OrderStatusUpdateEmail
     DELIVERED: "Your order has been successfully delivered.",
   };
 
-  const message = statusMessages[details.status];
-
-  const { data, error } = await resend.emails.send({
-    from: env.EMAIL_FROM,
-    to: details.email,
-    subject: `Order ${details.status.toLowerCase()} - ${details.orderNumber}`,
-    html: `
-      <div>
-        <h1>Order Status Update</h1>
-        <p>${message}</p>
-        <p><strong>Order Number:</strong> ${orderNumber}</p>
-        <p><strong>Current Status:</strong> ${details.status}</p>
-        <p>Thank you for shopping with OrderFlow.</p>
-      </div>
-    `,
-    text: `
-Order Status Update
-
-${message}
-
-Order Number: ${details.orderNumber}
-
-Current Status: ${details.status}
-
-Thank you for shopping with OrderFlow.
-    `,
+  return sendTemplateEmail(config.EMAILJS_ORDER_STATUS_TEMPLATE_ID, {
+    to_email: details.email,
+    customer_name: details.customerName ?? "there",
+    order_id: details.orderNumber,
+    order_status: details.status,
+    status_message: statusMessages[details.status],
   });
-
-  if (error) {
-    throw new Error(`Failed to send order status email: ${error.message}`);
-  }
-
-  return data;
 }

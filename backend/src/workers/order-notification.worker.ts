@@ -13,13 +13,15 @@ export const orderNotificationWorker = new Worker<OrderNotificationJob>(
   async (job) => {
     const notification = job.data;
 
+    const notificationType = notification.type ?? "ORDER_CONFIRMATION";
+
     logger.info(
       {
         jobId: job.id,
         orderId: notification.orderId,
         orderNumber: notification.orderNumber,
         userId: notification.userId,
-        notificationType: notification.type ?? "ORDER_CONFIRMATION",
+        notificationType,
       },
       "Processing order notification job",
     );
@@ -45,7 +47,7 @@ export const orderNotificationWorker = new Worker<OrderNotificationJob>(
       {
         jobId: job.id,
         orderId: notification.orderId,
-        emailId: emailResult?.id,
+        emailStatus: emailResult.status,
       },
       "Order notification email sent successfully",
     );
@@ -53,13 +55,13 @@ export const orderNotificationWorker = new Worker<OrderNotificationJob>(
     return {
       success: true,
       orderId: notification.orderId,
-      notificationType: notification.type ?? "ORDER_CONFIRMATION",
+      notificationType,
       message: "Order notification email sent successfully",
     };
   },
   {
     connection: redisConnection,
-    concurrency: 5,
+    concurrency: 1,
   },
 );
 

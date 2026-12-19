@@ -311,7 +311,7 @@ async function main(): Promise<void> {
   console.log("Status update API response:");
   console.log(JSON.stringify(updateResponse.data, null, 2));
   console.log(
-    "\nThe Outbox worker should publish the ORDER_STATUS_UPDATE event to BullMQ, and the notification worker should send the status email through Resend.",
+    "\nThe Outbox worker should publish the ORDER_STATUS_UPDATE event to BullMQ, and the notification worker should send the status email through EmailJS.",
   );
   console.log(`Status email recipient: ${customerLogin.data.user.email}`);
   console.log(

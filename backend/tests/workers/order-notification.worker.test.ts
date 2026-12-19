@@ -1,14 +1,16 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   processor: undefined as
     | ((job: {
         id: string;
         data: {
+          type?: "ORDER_CONFIRMATION" | "ORDER_STATUS_UPDATE";
           orderId: string;
           orderNumber: string;
           userId: string;
           email: string;
+          status?: "CONFIRMED" | "PROCESSING" | "SHIPPED" | "DELIVERED";
         };
       }) => Promise<unknown>)
     | undefined,
@@ -20,7 +22,15 @@ const mocks = vi.hoisted(() => ({
     listener: (...args: unknown[]) => void;
   }>,
 
-  sendEmail: vi.fn().mockResolvedValue({ id: "email-123" }),
+  sendConfirmationEmail: vi.fn().mockResolvedValue({
+    status: 200,
+    text: "OK",
+  }),
+
+  sendStatusEmail: vi.fn().mockResolvedValue({
+    status: 200,
+    text: "OK",
+  }),
 
   loggerInfo: vi.fn(),
   loggerError: vi.fn(),
@@ -33,10 +43,12 @@ vi.mock("bullmq", () => {
       processor: (job: {
         id: string;
         data: {
+          type?: "ORDER_CONFIRMATION" | "ORDER_STATUS_UPDATE";
           orderId: string;
           orderNumber: string;
           userId: string;
           email: string;
+          status?: "CONFIRMED" | "PROCESSING" | "SHIPPED" | "DELIVERED";
         };
       }) => Promise<unknown>,
       options: unknown,
@@ -68,13 +80,28 @@ vi.mock("../../src/config/logger.js", () => ({
 }));
 
 vi.mock("../../src/services/email.service.js", () => ({
-  sendOrderConfirmationEmail: mocks.sendEmail,
+  sendOrderConfirmationEmail: mocks.sendConfirmationEmail,
+  sendOrderStatusUpdateEmail: mocks.sendStatusEmail,
 }));
 
 import type { OrderNotificationJob } from "../../src/queues/order-notification.queue.js";
 import { orderNotificationWorker } from "../../src/workers/order-notification.worker.js";
 
 describe("OrderNotificationWorker", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+
+    mocks.sendConfirmationEmail.mockResolvedValue({
+      status: 200,
+      text: "OK",
+    });
+
+    mocks.sendStatusEmail.mockResolvedValue({
+      status: 200,
+      text: "OK",
+    });
+  });
+
   it("should register with the order-notifications queue", () => {
     expect(mocks.constructorCalls).toHaveLength(1);
 
@@ -83,7 +110,7 @@ describe("OrderNotificationWorker", () => {
       expect.any(Function),
       {
         connection: {},
-        concurrency: 5,
+        concurrency: 1,
       },
     ]);
 
@@ -107,11 +134,13 @@ describe("OrderNotificationWorker", () => {
       data: jobData,
     });
 
-    expect(mocks.sendEmail).toHaveBeenCalledWith({
+    expect(mocks.sendConfirmationEmail).toHaveBeenCalledWith({
       orderId: "order-123",
       orderNumber: "ORD-123",
       email: "customer@example.com",
     });
+
+    expect(mocks.sendStatusEmail).not.toHaveBeenCalled();
 
     expect(result).toEqual({
       success: true,
@@ -121,24 +150,58 @@ describe("OrderNotificationWorker", () => {
     });
   });
 
-  it("should propagate email sending errors for BullMQ retries", async () => {
-    const emailError = new Error("Resend API request failed");
+  it("should send an order status update email successfully", async () => {
+    const jobData: OrderNotificationJob = {
+      type: "ORDER_STATUS_UPDATE",
+      orderId: "order-124",
+      orderNumber: "ORD-124",
+      userId: "user-124",
+      email: "customer@example.com",
+      status: "SHIPPED",
+    };
 
-    mocks.sendEmail.mockRejectedValueOnce(emailError);
+    const processor = mocks.processor;
+
+    const result = await processor!({
+      id: "job-124",
+      data: jobData,
+    });
+
+    expect(mocks.sendStatusEmail).toHaveBeenCalledWith({
+      orderId: "order-124",
+      orderNumber: "ORD-124",
+      email: "customer@example.com",
+      status: "SHIPPED",
+    });
+
+    expect(mocks.sendConfirmationEmail).not.toHaveBeenCalled();
+
+    expect(result).toEqual({
+      success: true,
+      orderId: "order-124",
+      notificationType: "ORDER_STATUS_UPDATE",
+      message: "Order notification email sent successfully",
+    });
+  });
+
+  it("should propagate email sending errors for BullMQ retries", async () => {
+    const emailError = new Error("EmailJS delivery failed");
+
+    mocks.sendConfirmationEmail.mockRejectedValueOnce(emailError);
 
     const processor = mocks.processor;
 
     await expect(
       processor!({
-        id: "job-124",
+        id: "job-125",
         data: {
-          orderId: "order-124",
-          orderNumber: "ORD-124",
-          userId: "user-124",
+          orderId: "order-125",
+          orderNumber: "ORD-125",
+          userId: "user-125",
           email: "customer@example.com",
         },
       }),
-    ).rejects.toThrow("Resend API request failed");
+    ).rejects.toThrow("EmailJS delivery failed");
   });
 
   it("should register worker event listeners", () => {

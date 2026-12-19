@@ -36,9 +36,12 @@ const envSchema = z
       .url("CLIENT_URL must be a valid URL")
       .default("http://localhost:5173"),
 
-    RESEND_API_KEY: z.string().min(1, "RESEND_API_KEY is required"),
+    EMAILJS_SERVICE_ID: z.string().optional(),
+    EMAILJS_PUBLIC_KEY: z.string().optional(),
+    EMAILJS_PRIVATE_KEY: z.string().optional(),
 
-    EMAIL_FROM: z.string().email("EMAIL_FROM must be a valid email address"),
+    EMAILJS_ORDER_CONFIRMATION_TEMPLATE_ID: z.string().optional(),
+    EMAILJS_ORDER_STATUS_TEMPLATE_ID: z.string().optional(),
     RAZORPAY_KEY_ID: z.string().optional(),
     RAZORPAY_KEY_SECRET: z.string().optional(),
     RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
@@ -51,6 +54,21 @@ const envSchema = z
       "RAZORPAY_KEY_ID",
       "RAZORPAY_KEY_SECRET",
       "RAZORPAY_WEBHOOK_SECRET",
+    ] as const) {
+      if (!process.env[key]) {
+        ctx.addIssue({
+          code: "custom",
+          path: [key],
+          message: `${key} is required in production`,
+        });
+      }
+    }
+    for (const key of [
+      "EMAILJS_SERVICE_ID",
+      "EMAILJS_PUBLIC_KEY",
+      "EMAILJS_PRIVATE_KEY",
+      "EMAILJS_ORDER_CONFIRMATION_TEMPLATE_ID",
+      "EMAILJS_ORDER_STATUS_TEMPLATE_ID",
     ] as const) {
       if (!process.env[key]) {
         ctx.addIssue({
