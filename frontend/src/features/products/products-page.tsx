@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useMutationState,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   ArrowLeft,
   ArrowRight,
@@ -37,6 +42,7 @@ export function ProductsPage() {
   });
 
   const addMutation = useMutation({
+    mutationKey: ["add-cart-item"],
     mutationFn: (productId: string) => cartApi.addItem({ productId, quantity: 1 }),
     onSuccess: (updatedCart) => {
       queryClient.setQueryData(["cart"], updatedCart);
@@ -45,6 +51,14 @@ export function ProductsPage() {
     onError: (mutationError: Error) => {
       setFeedback(mutationError.message || "Unable to add this product.");
     },
+  });
+
+  const pendingProductIds = useMutationState({
+    filters: {
+      mutationKey: ["add-cart-item"],
+      status: "pending",
+    },
+    select: (mutation) => mutation.state.variables as string,
   });
 
   const products = data?.products ?? [];
@@ -163,6 +177,8 @@ export function ProductsPage() {
                 const isInCart =
                   cart?.items.some((item) => item.productId === product.id) ?? false;
 
+                const isAdding = pendingProductIds.includes(product.id);
+
                 return (
                   <article
                     key={product.id}
@@ -245,9 +261,7 @@ export function ProductsPage() {
                           <button
                             type="button"
                             disabled={
-                              product.stockQuantity < 1 ||
-                              addMutation.isPending ||
-                              isCartPending
+                              product.stockQuantity < 1 || isAdding || isCartPending
                             }
                             onClick={() => {
                               setFeedback("");
@@ -258,7 +272,7 @@ export function ProductsPage() {
                             <ShoppingCart size={15} />
                             {isCartPending
                               ? "Checking cart..."
-                              : addMutation.isPending
+                              : isAdding
                                 ? "Adding..."
                                 : "Add to cart"}
                           </button>
