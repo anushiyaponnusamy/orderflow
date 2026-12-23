@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../../../src/repositories/outbox.repository.js", () => ({
   OutboxRepository: class {
-    createOrderStatusUpdateEvent = mocks.outboxEventCreate;
+    createOrderConfirmationEvent = mocks.outboxEventCreate;
   },
 }));
 
@@ -127,7 +127,15 @@ describe("PaymentRepository", () => {
       });
       expect(mocks.paymentAttemptUpdate).toHaveBeenCalled();
       expect(mocks.orderStatusHistoryCreate).toHaveBeenCalled();
-      expect(mocks.outboxEventCreate).toHaveBeenCalled();
+
+      expect(mocks.outboxEventCreate).toHaveBeenCalledTimes(1);
+      expect(mocks.outboxEventCreate).toHaveBeenCalledWith(tx, {
+        type: "ORDER_CONFIRMATION",
+        orderId,
+        orderNumber: "ORD-123",
+        userId: "user-123",
+        email: "customer@example.com",
+      });
     });
 
     it("returns the existing successful attempt for a duplicate confirmation", async () => {
@@ -152,6 +160,7 @@ describe("PaymentRepository", () => {
       expect(result).toEqual(successfulAttempt);
       expect(mocks.orderUpdateMany).not.toHaveBeenCalled();
       expect(mocks.paymentAttemptUpdate).not.toHaveBeenCalled();
+      expect(mocks.outboxEventCreate).not.toHaveBeenCalled();
     });
 
     it("rejects a different payment ID for an already successful attempt", async () => {

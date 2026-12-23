@@ -145,13 +145,12 @@ export class PaymentRepository {
         },
       });
 
-      await this.outboxRepository.createOrderStatusUpdateEvent(tx, {
-        type: "ORDER_STATUS_UPDATE",
+      await this.outboxRepository.createOrderConfirmationEvent(tx, {
+        type: "ORDER_CONFIRMATION",
         orderId: order.id,
         orderNumber: order.orderNumber,
         userId: order.userId,
         email: order.user.email,
-        status: "CONFIRMED",
       });
 
       return updatedAttempt;

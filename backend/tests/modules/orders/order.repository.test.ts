@@ -1,10 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-import {
-  OrderStatus,
-  OutboxEventType,
-  type PrismaClient,
-} from "../../../generated/prisma/client.js";
+import { OrderStatus, type PrismaClient } from "../../../generated/prisma/client.js";
 
 import { OrderRepository } from "../../../src/modules/orders/order.repository.js";
 
@@ -142,7 +138,7 @@ describe("OrderRepository", () => {
   // --------------------------------------------------
 
   describe("createOrderFromCart", () => {
-    it("should create an order successfully, reduce inventory, and save an Outbox event", async () => {
+    it("should create a pending order and reduce inventory without sending a confirmation event", async () => {
       const result = await repository.createOrderFromCart(userId, idempotencyKey);
 
       expect(tx.cart.findUnique).toHaveBeenCalledWith({
@@ -199,20 +195,8 @@ describe("OrderRepository", () => {
         },
       });
 
-      expect(tx.outboxEvent.create).toHaveBeenCalledWith({
-        data: {
-          eventType: OutboxEventType.ORDER_CONFIRMATION,
-          aggregateType: "ORDER",
-          aggregateId: "order-123",
-          payload: {
-            type: "ORDER_CONFIRMATION",
-            orderId: "order-123",
-            orderNumber: "ORD-123",
-            userId,
-            email: "customer@example.com",
-          },
-        },
-      });
+      // Checkout must not send confirmation before payment succeeds.
+      expect(tx.outboxEvent.create).not.toHaveBeenCalled();
 
       expect(tx.cartItem.deleteMany).toHaveBeenCalledWith({
         where: {
