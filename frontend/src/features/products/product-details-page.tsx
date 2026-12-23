@@ -5,6 +5,7 @@ import {
   Minus,
   Package,
   Plus,
+  ShoppingBag,
   ShoppingCart,
 } from "lucide-react";
 import { useState } from "react";
@@ -42,14 +43,21 @@ export function ProductDetailsPage() {
     },
   });
 
+  const { data: cart, isPending: isCartPending } = useQuery({
+    queryKey: ["cart"],
+    queryFn: cartApi.getCart,
+  });
+
+  const cartItem = cart?.items.find((item) => item.productId === id);
+
   const addMutation = useMutation({
     mutationFn: () =>
       cartApi.addItem({
         productId: id!,
         quantity,
       }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["cart"] });
+    onSuccess: (updatedCart) => {
+      queryClient.setQueryData(["cart"], updatedCart);
       setFeedback("Added to your shopping cart.");
     },
     onError: (error: Error) => {
@@ -146,7 +154,26 @@ export function ProductDetailsPage() {
             </span>
           </div>
 
-          {available && (
+          {cartItem ? (
+            <div className="mt-7 rounded-2xl border border-[#E7DED0] bg-[#EAF0F2] p-5">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#526D7F]">
+                <CheckCircle2 size={18} />
+                Already in your cart
+              </div>
+
+              <p className="mt-2 text-sm text-[#647F91]">
+                Quantity in cart: {cartItem.quantity}
+              </p>
+
+              <Link
+                to="/cart"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#647F91] px-6 py-4 text-sm font-semibold text-white transition hover:bg-[#526D7F]"
+              >
+                <ShoppingBag size={18} />
+                Go to Cart
+              </Link>
+            </div>
+          ) : available ? (
             <>
               <div className="mt-7 flex items-center gap-5">
                 <span className="text-sm font-medium text-[#78818A]">Quantity</span>
@@ -180,7 +207,7 @@ export function ProductDetailsPage() {
 
               <button
                 type="button"
-                disabled={addMutation.isPending}
+                disabled={addMutation.isPending || isCartPending}
                 onClick={() => {
                   setFeedback("");
                   addMutation.mutate();
@@ -188,10 +215,14 @@ export function ProductDetailsPage() {
                 className="mt-7 flex w-full items-center justify-center gap-3 rounded-xl bg-[#647F91] px-6 py-4 text-sm font-semibold text-white transition hover:bg-[#526D7F] disabled:opacity-60"
               >
                 <ShoppingCart size={18} />
-                {addMutation.isPending ? "Adding..." : "Add to cart"}
+                {isCartPending
+                  ? "Checking cart..."
+                  : addMutation.isPending
+                    ? "Adding..."
+                    : "Add to cart"}
               </button>
             </>
-          )}
+          ) : null}
 
           {feedback && (
             <p

@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
   Package,
   RefreshCw,
   ShoppingBag,
@@ -32,10 +31,15 @@ export function ProductsPage() {
     queryFn: () => productsApi.getProducts({ page, limit: 12 }),
   });
 
+  const { data: cart, isPending: isCartPending } = useQuery({
+    queryKey: ["cart"],
+    queryFn: cartApi.getCart,
+  });
+
   const addMutation = useMutation({
     mutationFn: (productId: string) => cartApi.addItem({ productId, quantity: 1 }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["cart"] });
+    onSuccess: (updatedCart) => {
+      queryClient.setQueryData(["cart"], updatedCart);
       setFeedback("Product added to your cart.");
     },
     onError: (mutationError: Error) => {
@@ -155,107 +159,123 @@ export function ProductsPage() {
         {!isPending && !isError && products.length > 0 && (
           <>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {products.map((product, index) => (
-                <article
-                  key={product.id}
-                  className="group overflow-hidden rounded-2xl border border-[#E7DED0] bg-[#FFFCF7] transition-all duration-300 hover:-translate-y-1 hover:border-[#A9B9C5] hover:shadow-lg hover:shadow-[#293746]/5"
-                >
-                  <Link
-                    to={`/products/${product.id}`}
-                    className={`relative flex h-44 items-center justify-center overflow-hidden ${
-                      index % 4 === 0
-                        ? "bg-[#EAF0F2]"
-                        : index % 4 === 1
-                          ? "bg-[#F2E9D9]"
-                          : index % 4 === 2
-                            ? "bg-[#F5E9E6]"
-                            : "bg-[#E9EDE5]"
-                    }`}
+              {products.map((product, index) => {
+                const isInCart =
+                  cart?.items.some((item) => item.productId === product.id) ?? false;
+
+                return (
+                  <article
+                    key={product.id}
+                    className="group overflow-hidden rounded-2xl border border-[#E7DED0] bg-[#FFFCF7] transition-all duration-300 hover:-translate-y-1 hover:border-[#A9B9C5] hover:shadow-lg hover:shadow-[#293746]/5"
                   >
-                    <div className="absolute inset-0 opacity-30">
-                      <div className="absolute -right-8 -top-8 h-36 w-36 rounded-full border border-[#647F91]/30" />
-                      <div className="absolute -right-2 -top-2 h-24 w-24 rounded-full border border-[#647F91]/30" />
-                    </div>
-
-                    <ShoppingBag
-                      size={42}
-                      strokeWidth={1}
-                      className="relative text-[#647F91]/70 transition-transform duration-300 group-hover:scale-110"
-                    />
-
-                    <span
-                      className={`absolute left-4 top-4 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-wider ${
-                        product.stockQuantity > 0
-                          ? "bg-[#FFFCF7]/90 text-[#647F91]"
-                          : "bg-[#FBF0EA] text-[#A95743]"
-                      }`}
-                    >
-                      {product.stockQuantity > 0 ? "Available" : "Out of stock"}
-                    </span>
-                  </Link>
-
-                  <div className="p-5">
                     <Link
                       to={`/products/${product.id}`}
-                      className="font-display text-lg font-semibold text-[#293746] hover:text-[#647F91]"
+                      className={`relative flex h-44 items-center justify-center overflow-hidden ${
+                        index % 4 === 0
+                          ? "bg-[#EAF0F2]"
+                          : index % 4 === 1
+                            ? "bg-[#F2E9D9]"
+                            : index % 4 === 2
+                              ? "bg-[#F5E9E6]"
+                              : "bg-[#E9EDE5]"
+                      }`}
                     >
-                      {product.name}
-                    </Link>
-
-                    <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-[#78818A]">
-                      {product.description ||
-                        "A thoughtfully selected product from our collection."}
-                    </p>
-
-                    <div className="mt-5 flex items-center justify-between border-t border-[#E7DED0] pt-4">
-                      <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[#78818A]">
-                          PRICE
-                        </p>
-                        <p className="mt-1 text-lg font-semibold text-[#293746]">
-                          {formatPrice(product.priceInPaise)}
-                        </p>
+                      <div className="absolute inset-0 opacity-30">
+                        <div className="absolute -right-8 -top-8 h-36 w-36 rounded-full border border-[#647F91]/30" />
+                        <div className="absolute -right-2 -top-2 h-24 w-24 rounded-full border border-[#647F91]/30" />
                       </div>
 
-                      <span className="text-xs text-[#78818A]">
-                        {product.stockQuantity > 0
-                          ? `${product.stockQuantity} in stock`
-                          : "Unavailable"}
-                      </span>
-                    </div>
+                      <ShoppingBag
+                        size={42}
+                        strokeWidth={1}
+                        className="relative text-[#647F91]/70 transition-transform duration-300 group-hover:scale-110"
+                      />
 
-                    <div className="mt-4 grid grid-cols-[1fr_auto] gap-2">
-                      <button
-                        type="button"
-                        disabled={product.stockQuantity < 1 || addMutation.isPending}
-                        onClick={() => {
-                          setFeedback("");
-                          addMutation.mutate(product.id);
-                        }}
-                        className="flex items-center justify-center gap-2 rounded-xl bg-[#647F91] px-3 py-3 text-xs font-semibold text-white transition hover:bg-[#526D7F] disabled:cursor-not-allowed disabled:opacity-40"
+                      <span
+                        className={`absolute left-4 top-4 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-wider ${
+                          product.stockQuantity > 0
+                            ? "bg-[#FFFCF7]/90 text-[#647F91]"
+                            : "bg-[#FBF0EA] text-[#A95743]"
+                        }`}
                       >
-                        <ShoppingCart size={15} />
-                        Add to cart
-                      </button>
+                        {product.stockQuantity > 0 ? "Available" : "Out of stock"}
+                      </span>
+                    </Link>
 
+                    <div className="p-5">
                       <Link
                         to={`/products/${product.id}`}
-                        aria-label={`View ${product.name}`}
-                        className="flex items-center justify-center rounded-xl border border-[#E7DED0] px-3 text-[#647F91] transition hover:bg-[#EAF0F2]"
+                        className="font-display text-lg font-semibold text-[#293746] hover:text-[#647F91]"
                       >
-                        <ArrowRight size={17} />
+                        {product.name}
                       </Link>
-                    </div>
 
-                    {addMutation.isSuccess && (
-                      <p className="mt-2 flex items-center gap-1 text-xs text-[#84947A]">
-                        <Check size={13} />
-                        Added successfully
+                      <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-[#78818A]">
+                        {product.description ||
+                          "A thoughtfully selected product from our collection."}
                       </p>
-                    )}
-                  </div>
-                </article>
-              ))}
+
+                      <div className="mt-5 flex items-center justify-between border-t border-[#E7DED0] pt-4">
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#78818A]">
+                            PRICE
+                          </p>
+                          <p className="mt-1 text-lg font-semibold text-[#293746]">
+                            {formatPrice(product.priceInPaise)}
+                          </p>
+                        </div>
+
+                        <span className="text-xs text-[#78818A]">
+                          {product.stockQuantity > 0
+                            ? `${product.stockQuantity} in stock`
+                            : "Unavailable"}
+                        </span>
+                      </div>
+
+                      <div className="mt-4 grid grid-cols-[1fr_auto] gap-2">
+                        {isInCart ? (
+                          <Link
+                            to="/cart"
+                            className="flex items-center justify-center gap-2 rounded-xl border border-[#A9B9C5] bg-[#EAF0F2] px-3 py-3 text-xs font-semibold text-[#526D7F] transition hover:bg-[#DCE7EC]"
+                          >
+                            <ShoppingBag size={15} />
+                            Go to Cart
+                          </Link>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={
+                              product.stockQuantity < 1 ||
+                              addMutation.isPending ||
+                              isCartPending
+                            }
+                            onClick={() => {
+                              setFeedback("");
+                              addMutation.mutate(product.id);
+                            }}
+                            className="flex items-center justify-center gap-2 rounded-xl bg-[#647F91] px-3 py-3 text-xs font-semibold text-white transition hover:bg-[#526D7F] disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            <ShoppingCart size={15} />
+                            {isCartPending
+                              ? "Checking cart..."
+                              : addMutation.isPending
+                                ? "Adding..."
+                                : "Add to cart"}
+                          </button>
+                        )}
+
+                        <Link
+                          to={`/products/${product.id}`}
+                          aria-label={`View ${product.name}`}
+                          className="flex items-center justify-center rounded-xl border border-[#E7DED0] px-3 text-[#647F91] transition hover:bg-[#EAF0F2]"
+                        >
+                          <ArrowRight size={17} />
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
 
             {pagination && pagination.totalPages > 1 && (
