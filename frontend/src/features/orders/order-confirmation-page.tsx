@@ -1,10 +1,12 @@
 ﻿import { useQuery } from "@tanstack/react-query";
 import {
+  AlertCircle,
   ArrowRight,
   CalendarDays,
   CheckCircle2,
   Package,
   ShoppingBag,
+  XCircle,
 } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 
@@ -82,25 +84,51 @@ export function OrderConfirmationPage() {
     );
   }
 
+  const isPendingPayment = order.status === "PENDING";
+  const isCancelled = order.status === "CANCELLED";
+
+  const isConfirmed =
+    order.status === "CONFIRMED" ||
+    order.status === "PROCESSING" ||
+    order.status === "SHIPPED" ||
+    order.status === "DELIVERED";
+
   return (
     <div className="mx-auto max-w-3xl space-y-7">
       <section className="overflow-hidden rounded-3xl border border-[#E7DED0] bg-[#FFFCF7]">
         <div className="bg-[#EAF0F2] px-6 py-10 text-center sm:px-10">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#FFFCF7] text-[#647F91] shadow-sm">
-            <CheckCircle2 size={34} strokeWidth={1.7} />
+            {isPendingPayment ? (
+              <AlertCircle size={34} strokeWidth={1.7} />
+            ) : isCancelled ? (
+              <XCircle size={34} strokeWidth={1.7} />
+            ) : (
+              <CheckCircle2 size={34} strokeWidth={1.7} />
+            )}
           </div>
 
           <p className="mt-5 text-xs font-semibold uppercase tracking-[0.2em] text-[#647F91]">
-            ORDER RECEIVED
+            {isPendingPayment
+              ? "PAYMENT PENDING"
+              : isCancelled
+                ? "ORDER CANCELLED"
+                : "ORDER CONFIRMED"}
           </p>
 
           <h1 className="mt-3 font-display text-3xl font-semibold text-[#293746] sm:text-4xl">
-            Thank you for your order
+            {isPendingPayment
+              ? "Your payment is still pending"
+              : isCancelled
+                ? "This order has been cancelled"
+                : "Thank you for your order"}
           </h1>
 
           <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#78818A]">
-            Your order has been successfully placed. You can use the details below to keep
-            track of it.
+            {isPendingPayment
+              ? "We haven't confirmed your order yet. Please complete payment to proceed. If you have already paid, allow a moment for verification."
+              : isCancelled
+                ? "This order is no longer active. You can review its details in your order history."
+                : "Your payment has been verified and your order is confirmed. You can use the details below to keep track of it."}
           </p>
         </div>
 
@@ -147,7 +175,7 @@ export function OrderConfirmationPage() {
         </div>
       </section>
 
-      {order.estimatedDeliveryStartAt && order.estimatedDeliveryEndAt && (
+      {isConfirmed && order.estimatedDeliveryStartAt && order.estimatedDeliveryEndAt && (
         <section className="rounded-2xl border border-[#E7DED0] bg-[#FFFCF7] p-6 sm:p-8">
           <div className="flex items-start gap-4">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EAF0F2] text-[#647F91]">

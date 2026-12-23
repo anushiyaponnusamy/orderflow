@@ -297,8 +297,8 @@ export function CheckoutPage() {
                   <span className="font-semibold text-french-blue-dark">
                     Estimated delivery: 5–7 calendar days
                   </span>{" "}
-                  after placing your order. Your delivery window will be available in
-                  your order details.
+                  after placing your order. Your delivery window will be available in your
+                  order details.
                 </p>
               </div>
             </div>

@@ -196,16 +196,15 @@ export function OrderHistoryPage() {
                       <p className="mt-2 text-sm text-french-muted">
                         Placed on {formatDate(order.createdAt)}
                       </p>
-                      {order.estimatedDeliveryStartAt &&
-                        order.estimatedDeliveryEndAt && (
-                          <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-french-blue-dark">
-                            <CalendarDays className="h-4 w-4 shrink-0" />
-                            Expected delivery:{" "}
-                            {formatDeliveryDate(order.estimatedDeliveryStartAt)}
-                            {" – "}
-                            {formatDeliveryDate(order.estimatedDeliveryEndAt)}
-                          </p>
-                        )}
+                      {order.estimatedDeliveryStartAt && order.estimatedDeliveryEndAt && (
+                        <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-french-blue-dark">
+                          <CalendarDays className="h-4 w-4 shrink-0" />
+                          Expected delivery:{" "}
+                          {formatDeliveryDate(order.estimatedDeliveryStartAt)}
+                          {" – "}
+                          {formatDeliveryDate(order.estimatedDeliveryEndAt)}
+                        </p>
+                      )}
                     </div>
 
                     <div className="sm:text-right">
