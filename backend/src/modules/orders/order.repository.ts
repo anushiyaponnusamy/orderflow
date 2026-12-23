@@ -85,7 +85,27 @@ export class OrderRepository {
           }
         }
 
-        // 5. Create order with product snapshots and customer email.
+        // 5. Calculate and persist the estimated delivery window.
+        // Estimates use UTC calendar dates: 5-7 days after order creation.
+        const orderCreatedAt = new Date();
+
+        const estimatedDeliveryStartAt = new Date(
+          Date.UTC(
+            orderCreatedAt.getUTCFullYear(),
+            orderCreatedAt.getUTCMonth(),
+            orderCreatedAt.getUTCDate() + 5,
+          ),
+        );
+
+        const estimatedDeliveryEndAt = new Date(
+          Date.UTC(
+            orderCreatedAt.getUTCFullYear(),
+            orderCreatedAt.getUTCMonth(),
+            orderCreatedAt.getUTCDate() + 7,
+          ),
+        );
+
+        // 6. Create order with product snapshots and delivery estimates.
         const order = await tx.order.create({
           data: {
             orderNumber: `ORD-${randomUUID()}`,
@@ -93,6 +113,9 @@ export class OrderRepository {
             idempotencyKey,
             subtotalInPaise,
             totalInPaise: subtotalInPaise,
+            createdAt: orderCreatedAt,
+            estimatedDeliveryStartAt,
+            estimatedDeliveryEndAt,
             items: {
               create: cart.items.map((item) => ({
                 productId: item.productId,

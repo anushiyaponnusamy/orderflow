@@ -1,5 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CheckCircle2, Package, ShoppingBag } from "lucide-react";
+﻿import { useQuery } from "@tanstack/react-query";
+import {
+  ArrowRight,
+  CalendarDays,
+  CheckCircle2,
+  Package,
+  ShoppingBag,
+} from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 
 import { ordersApi } from "./orders.api";
@@ -16,6 +22,15 @@ function formatDate(date: string) {
   return new Intl.DateTimeFormat("en-IN", {
     dateStyle: "long",
     timeStyle: "short",
+  }).format(new Date(date));
+}
+
+function formatDeliveryDate(date: string) {
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
   }).format(new Date(date));
 }
 
@@ -131,6 +146,32 @@ export function OrderConfirmationPage() {
           </div>
         </div>
       </section>
+
+      {order.estimatedDeliveryStartAt && order.estimatedDeliveryEndAt && (
+        <section className="rounded-2xl border border-[#E7DED0] bg-[#FFFCF7] p-6 sm:p-8">
+          <div className="flex items-start gap-4">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EAF0F2] text-[#647F91]">
+              <CalendarDays size={21} />
+            </div>
+
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#647F91]">
+                ESTIMATED DELIVERY
+              </p>
+
+              <h2 className="mt-2 font-display text-2xl font-semibold text-[#293746]">
+                {formatDeliveryDate(order.estimatedDeliveryStartAt)}
+                {" – "}
+                {formatDeliveryDate(order.estimatedDeliveryEndAt)}
+              </h2>
+
+              <p className="mt-2 text-sm leading-6 text-[#78818A]">
+                Your order is expected to arrive within this delivery window.
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="rounded-2xl border border-[#E7DED0] bg-[#FFFCF7] p-6 sm:p-8">
         <div className="mb-5 flex items-center gap-3">

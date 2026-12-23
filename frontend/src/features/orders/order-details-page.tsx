@@ -1,8 +1,9 @@
-﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import {
   AlertCircle,
   ArrowLeft,
+  CalendarDays,
   CheckCircle2,
   Circle,
   LoaderCircle,
@@ -38,6 +39,15 @@ function formatDate(date: string): string {
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
+  }).format(new Date(date));
+}
+
+function formatDeliveryDate(date: string): string {
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
   }).format(new Date(date));
 }
 
@@ -372,6 +382,29 @@ export function OrderDetailsPage() {
         </div>
 
         <aside className="h-fit space-y-5 lg:sticky lg:top-28">
+          {order.estimatedDeliveryStartAt && order.estimatedDeliveryEndAt && (
+            <section className="rounded-2xl border border-french-border bg-french-white p-5 shadow-sm sm:p-6">
+              <div className="flex items-start gap-3">
+                <div className="rounded-xl bg-french-cream p-3">
+                  <CalendarDays className="h-5 w-5 text-french-blue-dark" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold uppercase tracking-[0.15em] text-french-muted">
+                    Estimated delivery
+                  </p>
+                  <p className="mt-2 font-display text-lg font-semibold text-french-ink">
+                    {formatDeliveryDate(order.estimatedDeliveryStartAt)}
+                    {" – "}
+                    {formatDeliveryDate(order.estimatedDeliveryEndAt)}
+                  </p>
+                  <p className="mt-2 text-xs leading-5 text-french-muted">
+                    Expected delivery window for this order.
+                  </p>
+                </div>
+              </div>
+            </section>
+          )}
+
           <section className="rounded-2xl border border-french-border bg-french-white p-5 shadow-sm sm:p-6">
             <h2 className="font-display text-xl font-semibold text-french-ink">
               Payment summary

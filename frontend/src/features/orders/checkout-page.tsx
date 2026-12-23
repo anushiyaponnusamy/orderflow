@@ -287,11 +287,18 @@ export function CheckoutPage() {
               </div>
               <div>
                 <h2 className="font-display text-lg font-semibold text-french-ink">
-                  Order processing
+                  Order processing & delivery
                 </h2>
                 <p className="mt-1 text-sm leading-6 text-french-muted">
-                  Your order will be created as pending. It will be confirmed after
-                  Razorpay payment verification.
+                  Your order will be created as pending and confirmed after Razorpay
+                  payment verification.
+                </p>
+                <p className="mt-2 text-sm leading-6 text-french-muted">
+                  <span className="font-semibold text-french-blue-dark">
+                    Estimated delivery: 5–7 calendar days
+                  </span>{" "}
+                  after placing your order. Your delivery window will be available in
+                  your order details.
                 </p>
               </div>
             </div>

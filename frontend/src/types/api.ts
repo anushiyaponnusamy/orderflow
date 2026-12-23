@@ -1,4 +1,4 @@
-﻿export type UserRole = "CUSTOMER" | "ADMIN";
+export type UserRole = "CUSTOMER" | "ADMIN";
 
 export type OrderStatus =
   "PENDING" | "CONFIRMED" | "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED";
@@ -61,6 +61,8 @@ export interface Order {
   totalInPaise: number;
   createdAt: string;
   updatedAt: string;
+  estimatedDeliveryStartAt: string | null;
+  estimatedDeliveryEndAt: string | null;
   items: OrderItem[];
   user?: {
     email: string;

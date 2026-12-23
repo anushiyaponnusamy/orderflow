@@ -186,6 +186,32 @@ describe("OrderRepository", () => {
         }),
       );
 
+      const createData = tx.order.create.mock.calls[0][0].data as {
+        createdAt: Date;
+        estimatedDeliveryStartAt: Date;
+        estimatedDeliveryEndAt: Date;
+      };
+
+      const orderCreatedAt = createData.createdAt;
+
+      const expectedStart = new Date(
+        Date.UTC(
+          orderCreatedAt.getUTCFullYear(),
+          orderCreatedAt.getUTCMonth(),
+          orderCreatedAt.getUTCDate() + 5,
+        ),
+      );
+
+      const expectedEnd = new Date(
+        Date.UTC(
+          orderCreatedAt.getUTCFullYear(),
+          orderCreatedAt.getUTCMonth(),
+          orderCreatedAt.getUTCDate() + 7,
+        ),
+      );
+
+      expect(createData.estimatedDeliveryStartAt).toEqual(expectedStart);
+      expect(createData.estimatedDeliveryEndAt).toEqual(expectedEnd);
       expect(tx.orderStatusHistory.create).toHaveBeenCalledWith({
         data: {
           orderId: "order-123",
