@@ -201,7 +201,7 @@ export function OrderHistoryPage() {
                           <CalendarDays className="h-4 w-4 shrink-0" />
                           Expected delivery:{" "}
                           {formatDeliveryDate(order.estimatedDeliveryStartAt)}
-                          {" – "}
+                          {" - "}
                           {formatDeliveryDate(order.estimatedDeliveryEndAt)}
                         </p>
                       )}
