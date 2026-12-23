@@ -369,7 +369,7 @@ export function OrderDetailsPage() {
                   <div className="min-w-0">
                     <p className="font-semibold text-french-ink">{item.productName}</p>
                     <p className="mt-1 text-sm text-french-muted">
-                      {formatPrice(item.priceInPaise)} × {item.quantity}
+                      {formatPrice(item.priceInPaise)} x {item.quantity}
                     </p>
                   </div>
                   <p className="shrink-0 text-sm font-semibold tabular-nums text-french-ink">
@@ -394,7 +394,7 @@ export function OrderDetailsPage() {
                   </p>
                   <p className="mt-2 font-display text-lg font-semibold text-french-ink">
                     {formatDeliveryDate(order.estimatedDeliveryStartAt)}
-                    {" – "}
+                    {" - "}
                     {formatDeliveryDate(order.estimatedDeliveryEndAt)}
                   </p>
                   <p className="mt-2 text-xs leading-5 text-french-muted">
